@@ -1,5 +1,5 @@
 {
-	"syncedAt": "2026-12-16T23:33:18.971Z",
+	"syncedAt": "2026-12-17T02:41:14.127Z",
 	"projects": [
 		{
 			"name": "WindowsAudioSwitcher",
@@ -7,9 +7,17 @@
 			"url": "https://github.com/nerhZ/WindowsAudioSwitcher",
 			"homepage": null,
 			"language": "Rust",
-			"topics": [],
+			"topics": [
+				"output-control",
+				"output-device",
+				"sound",
+				"volume-control",
+				"windows",
+				"windows-audio"
+			],
 			"stars": 0,
-			"pushedAt": "2026-12-15T21:33:15Z"
+			"pushedAt": "2026-12-15T21:33:15Z",
+			"pinned": true
 		},
 		{
 			"name": "PokeRemote",
@@ -19,7 +27,8 @@
 			"language": "Svelte",
 			"topics": [],
 			"stars": 0,
-			"pushedAt": "2026-12-15T15:20:25Z"
+			"pushedAt": "2026-12-15T15:20:25Z",
+			"pinned": true
 		},
 		{
 			"name": "LocalCloud",
@@ -33,7 +42,8 @@
 				"storage"
 			],
 			"stars": 0,
-			"pushedAt": "2026-06-23T12:56:52Z"
+			"pushedAt": "2026-06-23T12:56:52Z",
+			"pinned": true
 		}
 	]
 }

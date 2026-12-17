@@ -3,7 +3,7 @@ import { site } from './site';
 
 const GITHUB_USERNAME = site.github.split('/').filter(Boolean).at(-1) ?? 'nerhZ';
 const API_URL = `https://api.github.com/users/${GITHUB_USERNAME}/repos?per_page=100&sort=pushed&direction=desc`;
-const CACHE_KEY = 'lymbery:github-projects:v1';
+const CACHE_KEY = 'lymbery:github-projects:v2';
 const CACHE_TTL_MS = 15 * 60 * 1000;
 
 export interface GitHubRepo {
@@ -62,7 +62,8 @@ export function normalizeGitHubRepo(repo: GitHubRepo): Project | null {
 			: [],
 		stars: typeof repo.stargazers_count === 'number' ? repo.stargazers_count : 0,
 		pushedAt:
-			typeof repo.pushed_at === 'string' ? repo.pushed_at : new Date(0).toISOString()
+			typeof repo.pushed_at === 'string' ? repo.pushed_at : new Date(0).toISOString(),
+		pinned: false
 	};
 }
 
@@ -73,18 +74,23 @@ export function mergeProjects(initial: Project[], fetched: Project[]): Project[]
 		fetched.map((project) => [project.name.toLowerCase(), project])
 	);
 	const initialNames = new Set(initial.map((project) => project.name.toLowerCase()));
+	const pinnedNames = new Set(
+		initial.filter((project) => project.pinned).map((project) => project.name.toLowerCase())
+	);
 	const merged: Project[] = [];
 
-	// Preserve the cached pinned order, refreshing each card with live metadata.
+	// Refresh cached projects with live metadata while preserving pinned status.
 	for (const project of initial) {
 		const fresh = fetchedByName.get(project.name.toLowerCase());
-		if (fresh) merged.push(fresh);
+		if (fresh) {
+			merged.push({ ...fresh, pinned: pinnedNames.has(project.name.toLowerCase()) });
+		}
 	}
 
 	// Append public repos that are not in the pinned cache yet.
 	for (const project of fetched) {
 		if (!initialNames.has(project.name.toLowerCase())) {
-			merged.push(project);
+			merged.push({ ...project, pinned: false });
 		}
 	}
 

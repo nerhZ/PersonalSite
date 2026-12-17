@@ -9,6 +9,7 @@ export interface Project {
 	topics: string[];
 	stars: number;
 	pushedAt: string;
+	pinned: boolean;
 }
 
 const languageColors: Record<string, string> = {
@@ -54,8 +55,26 @@ export function normalizeProject(value: unknown): Project | null {
 			? raw.topics.filter((topic): topic is string => typeof topic === 'string')
 			: [],
 		stars: typeof raw.stars === 'number' && Number.isFinite(raw.stars) ? raw.stars : 0,
-		pushedAt: new Date(raw.pushedAt).toISOString()
+		pushedAt: new Date(raw.pushedAt).toISOString(),
+		pinned: raw.pinned === true
 	};
+}
+
+export function sortProjectsByUpdated(projects: Project[]): Project[] {
+	return [...projects].sort((a, b) => Date.parse(b.pushedAt) - Date.parse(a.pushedAt));
+}
+
+export function selectProjects(projects: Project[], limit?: number): Project[] {
+	const sorted = sortProjectsByUpdated(projects);
+	if (limit === undefined) return sorted;
+
+	const max = Math.max(0, limit);
+	const pinned = sorted.filter((project) => project.pinned).slice(0, max);
+	const remaining = sorted
+		.filter((project) => !project.pinned)
+		.slice(0, Math.max(0, max - pinned.length));
+	const chosen = new Set([...pinned, ...remaining].map((project) => project.name.toLowerCase()));
+	return sorted.filter((project) => chosen.has(project.name.toLowerCase()));
 }
 
 const rawData = data as { projects?: unknown };
@@ -66,7 +85,7 @@ const projects: Project[] = Array.isArray(rawData.projects)
 	: [];
 
 export function getProjects(): Project[] {
-	return projects;
+	return sortProjectsByUpdated(projects);
 }
 
 export function languageColor(language: string | null): string {

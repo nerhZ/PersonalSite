@@ -39,7 +39,7 @@
 		<h2>Projects</h2>
 		<a href="/projects">All projects →</a>
 	</div>
-	<ProjectList projects={data.projects} />
+	<ProjectList projects={data.projects} limit={5} />
 </section>
 
 <section class="home-section">

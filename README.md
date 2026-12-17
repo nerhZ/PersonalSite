@@ -10,7 +10,8 @@ game, project refresh, and blinking cursors run entirely in the browser.
 
 - Full-screen dark terminal design with a fixed right navigation rail and mobile bottom dock
 - Prerendered pages: Home, Projects, Terminal, Arcade, This site, and hidden blog routes
-- Projects sourced from GitHub, with a checked-in build-time cache and client-side public API refresh
+- Projects sourced from GitHub, with a checked-in build-time cache, pinned badges, and client-side
+  public API refresh; home shows up to 5 total sorted by last updated
 - Automatic GitHub Pages "Live demo" links via `homepage` / `has_pages`
 - Interactive terminal with command history, tab completion, and synchronized cursor styling
 - Canvas Snake game with a `localStorage` high score
@@ -56,7 +57,7 @@ src/
     components/
       FormattedDate.svelte
       PostList.svelte          shared post listing on home and /blog
-      ProjectList.svelte       project cards with live refresh on home and /projects
+      ProjectList.svelte       project cards with pinned badges, live refresh, optional limit
       Terminal.svelte          interactive /terminal shell
       SnakeGame.svelte         canvas Snake game for /arcade
     templates/
@@ -157,7 +158,8 @@ bun run sync:projects
 1. fetches the public GitHub profile page and extracts pinned repository names;
 2. calls the GitHub REST API for each repo (description, language, topics, homepage, pushed date,
    stars, `has_pages`);
-3. writes `src/lib/data/projects.json`, which is committed and imported at build time.
+3. writes `src/lib/data/projects.json`, which is committed and imported at build time, with
+   `"pinned": true` on each cached entry.
 
 The build reads only the cached JSON, so it works offline and is not rate-limited. Run
 `bun run sync:projects` and commit the updated JSON when pinned repos or metadata should refresh.
@@ -167,13 +169,20 @@ rate limits); no token is shipped to the browser.
 Client-side refresh: `ProjectList.svelte` keeps static cards as SSR/fallback content and, on mount,
 calls `src/lib/projects-client.ts` to fetch
 `https://api.github.com/users/nerhZ/repos?per_page=100&sort=pushed&direction=desc` in the browser.
-It merges live metadata into the cached pinned order, appends public non-fork repos missing from
-the cache, explicitly rejects anything with `private: true` or a non-`public` `visibility`, excludes
-the `nerhZ/nerhZ` profile repo, and caches results in `localStorage` under
-`lymbery:github-projects:v1` for 15 minutes. This request goes directly from the visitor's browser
+It refreshes the cached pinned projects with live metadata, appends public non-fork repos missing
+from the cache, explicitly rejects anything with `private: true` or a non-`public` `visibility`,
+excludes the `nerhZ/nerhZ` profile repo, and caches results in `localStorage` under
+`lymbery:github-projects:v2` for 15 minutes. This request goes directly from the visitor's browser
 to GitHub, which shares their IP address with GitHub. Failures and rate limits silently keep the
-static cache. The unauthenticated GitHub API allows 60 requests/hour per visitor IP. The REST API does not
-expose pinned order, so new pins appear appended rather than moving cached pins automatically.
+static cache. The unauthenticated GitHub API allows 60 requests/hour per visitor IP.
+
+**Pinned visibility and ordering:** pinned status comes from the cached `pinned` flag; the browser
+API cannot detect newly pinned/unpinned repos, so run `bun run sync:projects` to update it. All
+projects are sorted by `pushedAt` descending. The home page shows at most 5 total: every pinned
+project is included first (up to 5 most recently updated pinned if there are more), then remaining
+slots are filled with the most recently updated non-pinned repos; the final selection is sorted by
+last updated. Non-pinned repos have no badge; pinned repos show a `Pinned` badge with a pin icon to
+the left of the `Updated` date. `/projects` lists all available projects sorted by last updated.
 
 Live demo links: a card gets `Live demo ↗` from its GitHub `homepage` field. If `homepage` is empty
 and the repo reports `has_pages: true`, both the sync script and client derive

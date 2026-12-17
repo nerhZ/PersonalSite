@@ -55,6 +55,7 @@ interface Project {
 	topics: string[];
 	stars: number;
 	pushedAt: string;
+	pinned: boolean;
 }
 
 async function getPinnedRepoNames(): Promise<string[]> {
@@ -117,7 +118,8 @@ async function getRepo(name: string): Promise<Project> {
 		language: repo.language,
 		topics: repo.topics ?? [],
 		stars: repo.stargazers_count,
-		pushedAt: repo.pushed_at
+		pushedAt: repo.pushed_at,
+		pinned: true
 	};
 }
 

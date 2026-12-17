@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { formatMonthYear } from '../format';
-	import { languageColor, type Project } from '../projects';
+	import { languageColor, selectProjects, type Project } from '../projects';
 	import { fetchLiveProjects } from '../projects-client';
 
-	let { projects: staticProjects }: { projects: Project[] } = $props();
+	let { projects: staticProjects, limit }: { projects: Project[]; limit?: number } = $props();
 	let liveProjects = $state<Project[] | null>(null);
-	const projects = $derived(liveProjects ?? staticProjects);
+	const projects = $derived(selectProjects(liveProjects ?? staticProjects, limit));
 
 	onMount(() => {
 		let cancelled = false;
@@ -30,7 +30,26 @@
 				<h3>
 					<a href={project.url} target="_blank" rel="noopener noreferrer">{project.name}</a>
 				</h3>
-				<span class="project-updated">Updated {formatMonthYear(project.pushedAt)}</span>
+				<div class="project-card-badges">
+					{#if project.pinned}
+						<span class="project-pinned">
+							<svg
+								viewBox="0 0 16 16"
+								aria-hidden="true"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.6"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path d="M6 2h4l-.8 3.2 2.3 2.3H4.5l2.3-2.3L6 2Z" />
+								<path d="M8 7.5V14" />
+							</svg>
+							Pinned
+						</span>
+					{/if}
+					<span class="project-updated">Updated {formatMonthYear(project.pushedAt)}</span>
+				</div>
 			</header>
 
 			{#if project.description}
