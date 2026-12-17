@@ -103,9 +103,9 @@
 	{:else}
 		<meta name="robots" content="noindex" />
 	{/if}
-	<link rel="icon" href="/icon.svg?v=3" type="image/svg+xml" />
-	<link rel="icon" href="/favicon.ico?v=3" sizes="any" />
-	<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+	<link rel="icon" href="/icon.svg?v=4" type="image/svg+xml" />
+	<link rel="icon" href="/favicon.ico?v=4" sizes="any" />
+	<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" />
 	<meta name="theme-color" content="#0e0d0c" />
 </svelte:head>
 
