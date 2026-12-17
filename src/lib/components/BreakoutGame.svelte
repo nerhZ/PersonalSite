@@ -32,6 +32,7 @@
 	let { best, onBest }: { best: number; onBest: (value: number) => void } = $props();
 
 	let canvas: HTMLCanvasElement | undefined = $state();
+	let gameEl: HTMLDivElement | undefined = $state();
 	let status = $state<Status>('idle');
 	let score = $state(0);
 	let lives = $state(3);
@@ -133,6 +134,7 @@
 	}
 
 	function startGame() {
+		gameEl?.focus({ preventScroll: true });
 		bricks = createBricks();
 		paddleX = WIDTH / 2 - PADDLE_WIDTH / 2;
 		score = 0;
@@ -147,6 +149,7 @@
 	}
 
 	function primaryAction() {
+		gameEl?.focus({ preventScroll: true });
 		if (status === 'playing') {
 			status = 'paused';
 		} else if (status === 'paused') {
@@ -263,7 +266,12 @@
 		if (event.metaKey || event.ctrlKey || event.altKey) return;
 
 		const target = event.target;
-		if (target instanceof HTMLElement && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
+		if (
+			target instanceof HTMLElement &&
+			target.closest('button, a, input, textarea, select, [contenteditable="true"]')
+		) {
+			return;
+		}
 
 		const key = event.key.toLowerCase();
 		if (key === 'arrowleft' || key === 'a') {
@@ -296,6 +304,7 @@
 	function handleWindowBlur() {
 		leftPressed = false;
 		rightPressed = false;
+		if (status === 'playing') status = 'paused';
 	}
 
 	function movePaddleFromPointer(event: PointerEvent) {
@@ -307,6 +316,7 @@
 	}
 
 	function handlePointerDown(event: PointerEvent) {
+		gameEl?.focus({ preventScroll: true });
 		if (status !== 'playing') return;
 		(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
 		movePaddleFromPointer(event);
@@ -333,9 +343,17 @@
 	});
 </script>
 
-<svelte:window onkeydown={handleKeydown} onkeyup={handleKeyup} onblur={handleWindowBlur} />
+<svelte:window onkeyup={handleKeyup} onblur={handleWindowBlur} />
 
-<div class="arcade-game">
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+<div
+	class="arcade-game"
+	role="application"
+	aria-label="Breakout game"
+	tabindex="0"
+	bind:this={gameEl}
+	onkeydown={handleKeydown}
+>
 	<div class="arcade-game-top">
 		<div class="arcade-scores">
 			<div class="arcade-score">

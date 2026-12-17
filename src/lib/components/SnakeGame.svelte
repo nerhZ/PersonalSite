@@ -26,6 +26,7 @@
 	};
 
 	let canvas: HTMLCanvasElement | undefined = $state();
+	let gameEl: HTMLDivElement | undefined = $state();
 	let status = $state<Status>('idle');
 	let snake = $state<Point[]>(createSnake());
 	let food = $state<Point>({ x: 14, y: 10 });
@@ -182,6 +183,7 @@
 	}
 
 	function startGame() {
+		gameEl?.focus({ preventScroll: true });
 		const initialSnake = createSnake();
 		snake = initialSnake;
 		food = randomFood(initialSnake);
@@ -195,6 +197,7 @@
 	}
 
 	function primaryAction() {
+		gameEl?.focus({ preventScroll: true });
 		if (status === 'playing') {
 			status = 'paused';
 		} else if (status === 'paused') {
@@ -203,6 +206,12 @@
 		} else {
 			startGame();
 		}
+	}
+
+	function handleGamePointerDown(event: PointerEvent) {
+		const target = event.target;
+		if (target instanceof Element && target.closest('button, a, input, select, textarea')) return;
+		gameEl?.focus({ preventScroll: true });
 	}
 
 	function queueDirection(next: Direction) {
@@ -216,7 +225,12 @@
 		if (event.metaKey || event.ctrlKey || event.altKey) return;
 
 		const target = event.target;
-		if (target instanceof HTMLElement && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
+		if (
+			target instanceof HTMLElement &&
+			target.closest('button, a, input, textarea, select, [contenteditable="true"]')
+		) {
+			return;
+		}
 
 		const keyDirections: Record<string, Direction> = {
 			arrowup: 'up',
@@ -253,18 +267,31 @@
 			if (document.hidden && status === 'playing') status = 'paused';
 		}
 
+		function onWindowBlur() {
+			if (status === 'playing') status = 'paused';
+		}
+
 		document.addEventListener('visibilitychange', onVisibilityChange);
+		window.addEventListener('blur', onWindowBlur);
 
 		return () => {
 			cancelAnimationFrame(raf);
 			document.removeEventListener('visibilitychange', onVisibilityChange);
+			window.removeEventListener('blur', onWindowBlur);
 		};
 	});
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
-<div class="arcade-game">
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+<div
+	class="arcade-game"
+	role="application"
+	aria-label="Snake game"
+	tabindex="0"
+	bind:this={gameEl}
+	onkeydown={handleKeydown}
+	onpointerdown={handleGamePointerDown}
+>
 	<div class="arcade-game-top">
 		<div class="arcade-scores">
 			<div class="arcade-score">
@@ -325,28 +352,40 @@
 			<button
 				type="button"
 				class="arcade-dpad-btn up"
-				onclick={() => queueDirection('up')}
+				onclick={() => {
+					queueDirection('up');
+					gameEl?.focus({ preventScroll: true });
+				}}
 				disabled={status !== 'playing'}
 				aria-label="Move up">↑</button
 			>
 			<button
 				type="button"
 				class="arcade-dpad-btn left"
-				onclick={() => queueDirection('left')}
+				onclick={() => {
+					queueDirection('left');
+					gameEl?.focus({ preventScroll: true });
+				}}
 				disabled={status !== 'playing'}
 				aria-label="Move left">←</button
 			>
 			<button
 				type="button"
 				class="arcade-dpad-btn down"
-				onclick={() => queueDirection('down')}
+				onclick={() => {
+					queueDirection('down');
+					gameEl?.focus({ preventScroll: true });
+				}}
 				disabled={status !== 'playing'}
 				aria-label="Move down">↓</button
 			>
 			<button
 				type="button"
 				class="arcade-dpad-btn right"
-				onclick={() => queueDirection('right')}
+				onclick={() => {
+					queueDirection('right');
+					gameEl?.focus({ preventScroll: true });
+				}}
 				disabled={status !== 'playing'}
 				aria-label="Move right">→</button
 			>

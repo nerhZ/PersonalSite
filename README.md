@@ -9,17 +9,27 @@ games, project refresh, and blinking cursors run entirely in the browser.
 ## Features
 
 - Full-screen dark terminal design with a fixed right navigation rail and mobile bottom dock
-- Prerendered pages: Home, Projects, Terminal, Arcade, This site, and hidden blog routes
+- Skip-to-content link, route-change focus management and screen-reader announcements, and a
+  generated terminal-styled 404 page shared by the `/404` route and error boundary
+- Home page intro with role and contact links; Projects page search, language and topic filters,
+  result counts, star counts, and topic chips that toggle filters
 - Projects sourced from GitHub, with a checked-in build-time cache, pinned badges, and client-side
-  public API refresh; pinned projects first, home shows up to 5 total
-- Automatic GitHub "Live site" links via `homepage` / `has_pages`, with the current site repo shown disabled as "Already here"
-- "Download latest" links to the latest GitHub release for pinned projects with a release
-- Interactive terminal with command history, tab completion, and synchronized cursor styling
+  public API refresh; pinned projects first, home shows up to 5 total. `/projects` shows whether data
+  is bundled, cached, or live, plus a manual Refresh button; "Updated" times are relative with
+  exact-date tooltips
+- Automatic GitHub "Live site" links via `homepage` / `has_pages`, with the current site repo shown
+  disabled as "Live site · already here"
+- "Download latest" links to the latest GitHub release for pinned projects with a release, showing
+  the release tag inline
+- Interactive terminal with command history persisted in `sessionStorage`, tab completion,
+  clickable URLs, a `cd` command, a touch "tap to type" hint, click-anywhere input focus outside
+  navigation, footer, top bar, and controls, and synchronized cursor styling
 - Arcade page with Snake, 2048, and Breakout, top game tabs, keyboard and touch controls, and
-  unified `localStorage` best scores
+  unified `localStorage` best scores. Keyboard controls only apply while a game region is focused,
+  and Snake/Breakout pause when the window loses focus
 - Blog powered by mdsvex, kept available behind a feature flag
-- Centralized route titles, canonical URLs, Open Graph/Twitter metadata, social preview image, and icons
-- Standalone terminal-styled 404 page
+- Centralized route titles, canonical URLs, Open Graph/Twitter metadata, Person/BlogPosting JSON-LD
+  structured data, social preview image, and icons
 - Terminal-style page transitions: a quick top-down clip-path reveal with a green scanline sweep
 - No analytics, cookies, or third-party scripts; project cards refresh from GitHub's public API in
   the browser (sharing the visitor's IP with GitHub)
@@ -51,11 +61,11 @@ src/
   app.html                     HTML shell
   lib/
     arcade.ts                  arcade game metadata and shared best-score storage
-    format.ts                  date formatting
+    format.ts                  date, relative-time, and date-time formatting
     posts.ts                   reads post frontmatter via import.meta.glob
     projects.ts                typed access to cached projects + language colours
     projects-client.ts         client-side GitHub refresh, merge, Pages links, localStorage cache
-    site.ts                    feature flags (showBlog) + GitHub/LinkedIn links
+    site.ts                    feature flags (showBlog) + email/GitHub/LinkedIn links
     data/projects.json         generated cache of pinned GitHub repos and latest releases (checked in)
     assets/og-image.svg        source for the 1200x630 social preview image
     components/
@@ -63,29 +73,30 @@ src/
       BreakoutGame.svelte      canvas Breakout game
       FormattedDate.svelte
       Game2048.svelte          grid 2048 game
+      NotFound.svelte          shared terminal-styled 404 output
       PostList.svelte          shared post listing on home and /blog
-      ProjectList.svelte       project cards with pinned badges, live/release links, optional limit
+      ProjectList.svelte       project cards, pinned badges, filters, sync status, live/release links
       SnakeGame.svelte         canvas Snake game
       Terminal.svelte          interactive /terminal shell
     templates/
       Post.svelte              mdsvex default template (post header and tags)
   routes/
     +layout.ts                 export const prerender = true
-    +layout.svelte             full-screen terminal shell, synced metadata, right nav rail
-    +page.ts / +page.svelte    home page (hero, pinned projects, explore cards; Writing if blog on)
-    +error.svelte              SvelteKit error component
+    +layout.svelte             full-screen terminal shell, synced metadata + JSON-LD, nav rail
+    +page.ts / +page.svelte    home page (hero + contact links, projects, explore; Writing if blog on)
+    +error.svelte              SvelteKit error component using NotFound.svelte
+    404/+page.svelte           prerendered 404 page, output to build/404.html
     projects/
-      +page.ts / +page.svelte  pinned projects listing
+      +page.ts / +page.svelte  filterable projects listing
     terminal/+page.svelte      terminal page
     arcade/+page.svelte        open arcade page
-    site/+page.svelte          architecture/colophon page
+    site/+page.svelte          architecture/colophon page with source link
     blog/
       +page.ts / +page.svelte  post index (hidden from UI while showBlog is false)
       hello-world/+page.md     sample post
     rss.xml/+server.ts         prerendered RSS feed
     sitemap.xml/+server.ts     prerendered sitemap (respects showBlog)
 static/
-  404.html                     standalone terminal-styled 404 page
   apple-touch-icon.png        180x180 full-bleed touch icon
   favicon.ico                 16/32/48 favicon fallback
   icon.svg                    JL monogram favicon
@@ -137,24 +148,32 @@ low-memory machines.
 
 - `showBlog` - currently `false`. Hides Blog nav, home Writing section, footer RSS link, and blog
   sitemap entries. `/blog`, `/blog/hello-world`, and `/rss.xml` still build and work by URL.
+- `email` - home page email contact button and terminal `contact` output.
 - `github` / `linkedin` - footer links and terminal `contact` output.
 
 Extra pages:
 
 - **`/terminal`** - client-side command shell (`Terminal.svelte`). Commands: `help`, `whoami`,
-  `projects`, `open <target>`, `ls`, `contact`, `date`, `echo`, `clear`, plus history, tab
-  completion, and easter eggs. `open <project>` matches pinned repo names by prefix and opens their
-  homepage or repo; `open blog` still works while hidden.
+  `projects`, `open <target>`, `cd [path]`, `ls`, `contact`, `date`, `echo`, `clear`, plus history
+  persisted in `sessionStorage` (`lymbery:terminal-history:v1`), tab completion, clickable URLs in
+  output, a touch "tap to type" hint, and easter eggs. `open <project>` matches pinned repo names
+  by prefix and opens their homepage or repo; `open blog` still works while hidden. `cd ~` (or
+  `cd`) returns home, and `cd <page>` navigates to a site route.
 - **`/arcade`** - open terminal-style arcade page (`Arcade.svelte`) with Snake, 2048, and Breakout.
   Top tabs switch games with a short panel reveal; only the active game is mounted, centered in the
   open content column at up to `520px` on desktop and full width on mobile. The selected game is
   reflected in `?game=snake|2048|breakout` (Snake omits the parameter). Best scores share
   `localStorage` key `lymbery:arcade:v1`, with migration from the older `lymbery-snake-best` key.
+  Each game region is focusable and captures keyboard controls only while focused (clicking
+  anywhere on the arcade page outside navigation, footer, top bar, and controls focuses the active
+  game, as do the board and Start button); Snake/Breakout also pause when the window loses focus.
   Snake uses arrows/WASD, Space to pause, and an on-screen D-pad;
   2048 supports arrows/WASD and swipe; Breakout supports mouse, touch, arrows, and Space to pause.
-- **`/site`** - architecture/colophon page. Build commit/time come from Vite `define` in
-  `vite.config.ts` (`__BUILD_COMMIT__` from `git rev-parse --short HEAD`, `__BUILD_TIME__` at build
-  time).
+- **`/site`** - architecture/colophon page with a Source link to the repo. Build commit/time come
+  from Vite `define` in `vite.config.ts` (`__BUILD_COMMIT__` from `git rev-parse --short HEAD`,
+  `__BUILD_TIME__` at build time).
+- **`/404`** - prerendered 404 page (`build/404.html`) using the shared `NotFound.svelte` component;
+  the `+error.svelte` boundary renders the same output for in-app errors.
 
 ## Page transitions
 
@@ -198,8 +217,11 @@ It refreshes the cached pinned projects with live metadata, preserves their sync
 `latestRelease` metadata and pinned status, appends public non-fork repos missing from the cache,
 explicitly rejects anything with `private: true` or a non-`public` `visibility`, excludes the
 `nerhZ/nerhZ` profile repo, and caches results in `localStorage` under `lymbery:github-projects:v4`
-for 15 minutes. This request goes directly from the visitor's browser to GitHub, which shares their
-IP address with GitHub. Failures and rate limits silently keep the static cache. The
+for 15 minutes. `fetchLiveProjects` returns the merged projects plus whether they came from the
+bundle, cache, or a live fetch, and the cache timestamp. `/projects` shows that sync status with a
+relative fetched time, and its **Refresh** button forces a live request (bypassing the cache).
+Failures and rate limits keep the last available data and show a small inline error. This request
+goes directly from the visitor's browser to GitHub, which shares their IP address with GitHub. The
 unauthenticated GitHub API allows 60 requests/hour per visitor IP.
 
 **Pinned visibility and ordering:** pinned status comes from the cached `pinned` flag; the browser
@@ -208,22 +230,23 @@ are ordered pinned first, then non-pinned, with each group sorted by `pushedAt` 
 page shows at most 5 total: pinned projects always come first (up to 5 most recently updated pinned
 if there are more), then remaining slots are filled with the most recently updated non-pinned
 repos. Non-pinned repos have no badge; pinned repos show a `Pinned` badge with a pin icon above the
-`Updated` date. `/projects` lists all available projects with the same pinned-first, last-updated
-ordering.
+`Updated` date. `Updated` uses relative time after hydration with an exact UTC date/time tooltip.
+Stars show as `★ N` when a repo has any. `/projects` lists all available projects with the same
+pinned-first, last-updated ordering, plus a search field, language select, clickable topic chips,
+active-topic chip, clear-filters button, and result count.
 
 Live site links: a card gets `Live site ↗` from its GitHub `homepage` field. Scheme-less values are
 normalized to `https://` (for example `lymbery.dev` becomes `https://lymbery.dev/`). If `homepage` is
 empty and the repo reports `has_pages: true`, both the sync script and client derive
 `https://nerhz.github.io/<repo>/` (or `https://nerhz.github.io/` for `nerhz.github.io`). URLs are
 restricted to `http`/`https`. The card for `site.repositoryName` renders a greyed-out,
-non-clickable `Live site` label with an `Already here` hover tooltip instead of linking back to this
-site.
+non-clickable `Live site · already here` label instead of linking back to this site.
 
-Latest release links: a card with cached `latestRelease` metadata gets `Download latest ↗` next to
-`Live site` and before `Source ↗`, linking to the GitHub release page with the release tag in its
-tooltip and accessible label. Release metadata is refreshed by `bun run sync:projects`; GitHub's
-`releases/latest` endpoint excludes drafts and prereleases. Non-pinned repos fetched live in the
-browser have no cached release metadata, so they do not show the link.
+Latest release links: a card with cached `latestRelease` metadata gets `Download latest <tag> ↗`
+next to `Live site` and before `Source ↗`, linking to the GitHub release page with the release tag
+shown inline and in its accessible label. Release metadata is refreshed by `bun run sync:projects`;
+GitHub's `releases/latest` endpoint excludes drafts and prereleases. Non-pinned repos fetched live
+in the browser have no cached release metadata, so they do not show the link.
 
 ## Writing a post
 

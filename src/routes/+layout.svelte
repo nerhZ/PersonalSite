@@ -1,7 +1,8 @@
 <script lang="ts">
 	import '../app.css';
-	import { onNavigate } from '$app/navigation';
+	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import { tick } from 'svelte';
 	import { getPostBySlug } from '../lib/posts';
 	import { site } from '../lib/site';
 	import type { LayoutProps } from './$types';
@@ -9,6 +10,9 @@
 	let { children }: LayoutProps = $props();
 	const year = new Date().getFullYear();
 	let scanlineActive = $state(false);
+	let routeAnnouncement = $state('');
+	let mainEl: HTMLElement | undefined = $state();
+	let navEl: HTMLElement | undefined = $state();
 
 	onNavigate((navigation) => {
 		const doc = document as Document & {
@@ -42,15 +46,16 @@
 	const pathname = $derived(
 		rawPathname.length > 1 && rawPathname.endsWith('/') ? rawPathname.slice(0, -1) : rawPathname
 	);
+	const isNotFound = $derived(page.status >= 400 || !page.route.id || page.route.id === '/404');
 	const isTerminal = $derived(pathname === '/terminal');
-	const isHome = $derived(pathname === '/' && page.status < 400);
+	const isHome = $derived(pathname === '/' && !isNotFound);
 
 	const blogPost = $derived(
 		pathname.startsWith('/blog/') ? getPostBySlug(pathname.slice('/blog/'.length)) : undefined
 	);
 
 	const pageTitle = $derived.by(() => {
-		if (page.status >= 400) return `${page.status} · lymbery.dev`;
+		if (isNotFound) return `${page.status >= 400 ? page.status : 404} · lymbery.dev`;
 
 		switch (pathname) {
 			case '/':
@@ -73,7 +78,7 @@
 	});
 
 	const pageDescription = $derived.by(() => {
-		if (page.status >= 400) return 'Page not found on lymbery.dev.';
+		if (isNotFound) return 'Page not found on lymbery.dev.';
 
 		switch (pathname) {
 			case '/':
@@ -98,15 +103,69 @@
 	const canonicalUrl = $derived(new URL(pathname, 'https://lymbery.dev').href);
 	const isArticle = $derived(pathname.startsWith('/blog/') && blogPost !== undefined);
 
+	const structuredDataJson = $derived.by(() => {
+		let data: Record<string, unknown> | null = null;
+
+		if (isHome) {
+			data = {
+				'@context': 'https://schema.org',
+				'@type': 'Person',
+				name: 'James Lymbery',
+				url: 'https://lymbery.dev/',
+				jobTitle: 'Software Engineer',
+				email: site.email,
+				worksFor: { '@type': 'Organization', name: 'SOLARPORT' },
+				sameAs: [site.github, site.linkedin]
+			};
+		} else if (isArticle && blogPost) {
+			data = {
+				'@context': 'https://schema.org',
+				'@type': 'BlogPosting',
+				headline: blogPost.title,
+				description: blogPost.description ?? pageDescription,
+				datePublished: blogPost.date,
+				dateModified: blogPost.date,
+				url: canonicalUrl,
+				mainEntityOfPage: canonicalUrl,
+				author: { '@type': 'Person', name: 'James Lymbery', url: 'https://lymbery.dev/' },
+				publisher: { '@type': 'Person', name: 'James Lymbery', url: 'https://lymbery.dev/' }
+			};
+		}
+
+		return data ? JSON.stringify(data).replace(/</g, '\\u003c') : '';
+	});
+
 	function isCurrent(href: string): boolean {
 		return pathname === href || pathname.startsWith(`${href}/`);
 	}
+
+	afterNavigate(async (navigation) => {
+		if (!navigation.from) return;
+		if (navigation.from.url.pathname === navigation.to?.url.pathname) return;
+		if (navigation.to?.url.hash) return;
+		routeAnnouncement = pageTitle;
+		await tick();
+		mainEl?.focus({ preventScroll: true });
+	});
+
+	$effect(() => {
+		void pathname;
+		if (typeof window === 'undefined' || !navEl) return;
+		const frame = requestAnimationFrame(() => {
+			const current = navEl?.querySelector<HTMLElement>('[aria-current="page"]');
+			if (!navEl || !current || navEl.scrollWidth <= navEl.clientWidth + 1) return;
+			const target = current.offsetLeft - (navEl.clientWidth - current.offsetWidth) / 2;
+			const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			navEl.scrollTo({ left: Math.max(0, target), behavior: reduceMotion ? 'auto' : 'smooth' });
+		});
+		return () => cancelAnimationFrame(frame);
+	});
 </script>
 
 <svelte:head>
 	<title>{pageTitle}</title>
 	<meta name="description" content={pageDescription} />
-	{#if page.status < 400}
+	{#if !isNotFound}
 		<link rel="canonical" href={canonicalUrl} />
 		<meta property="og:site_name" content="lymbery.dev" />
 		<meta property="og:title" content={pageTitle} />
@@ -127,13 +186,17 @@
 	{:else}
 		<meta name="robots" content="noindex" />
 	{/if}
+	{#if structuredDataJson}
+		{@html `<script type="application/ld+json">${structuredDataJson}</script>`}
+	{/if}
 	<link rel="icon" href="/icon.svg?v=4" type="image/svg+xml" />
 	<link rel="icon" href="/favicon.ico?v=4" sizes="any" />
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" />
 	<meta name="theme-color" content="#0e0d0c" />
 </svelte:head>
 
-<div class="terminal-screen" class:terminal-page={isTerminal}>
+<div class="terminal-screen" class:terminal-page={isTerminal} class:not-found-page={isNotFound}>
+	<a class="skip-link" href="#main-content">Skip to content</a>
 	<div class="transition-scanline" class:active={scanlineActive} aria-hidden="true"></div>
 
 	<header class="terminal-topbar">
@@ -155,12 +218,15 @@
 	</header>
 
 	<div class="screen-body">
-		<main class="screen-main">
+		<main id="main-content" class="screen-main" tabindex="-1" bind:this={mainEl}>
 			{@render children()}
 		</main>
+		<div class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+			{routeAnnouncement}
+		</div>
 
 		<div class="terminal-rail">
-			<nav class="terminal-nav" aria-label="Main">
+			<nav class="terminal-nav" aria-label="Main" bind:this={navEl}>
 				<a
 					class="terminal-nav-brand"
 					href="/"

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
@@ -20,6 +20,7 @@
 
 	let selected = $state<ArcadeGameId>(DEFAULT_ARCADE_GAME);
 	let bestScores = $state<BestScores>({ snake: 0, '2048': 0, breakout: 0 });
+	let shellEl: HTMLElement | undefined = $state();
 
 	const activeGame = $derived(getArcadeGame(selected));
 
@@ -55,17 +56,40 @@
 			}
 		}
 
+		function handlePageClick(event: MouseEvent) {
+			const target = event.target;
+			if (
+				target instanceof Element &&
+				target.closest(
+					'a, button, input, textarea, select, [contenteditable="true"], [role="button"], [role="tab"], .terminal-topbar, .terminal-rail'
+				)
+			) {
+				return;
+			}
+			if (window.getSelection()?.toString()) return;
+			focusActiveGame();
+		}
+
 		window.addEventListener('storage', onStorage);
-		return () => window.removeEventListener('storage', onStorage);
+		document.addEventListener('click', handlePageClick);
+		return () => {
+			window.removeEventListener('storage', onStorage);
+			document.removeEventListener('click', handlePageClick);
+		};
 	});
+
+	function focusActiveGame() {
+		shellEl?.querySelector<HTMLElement>('.arcade-game[tabindex="0"]')?.focus({ preventScroll: true });
+	}
 
 	function updateBest(game: ArcadeGameId, value: number) {
 		if (value <= bestScores[game]) return;
 		bestScores = recordBestScore(game, value, bestScores);
 	}
 
-	function selectGame(game: ArcadeGameId) {
+	function selectGame(game: ArcadeGameId, focusGame = false) {
 		selected = game;
+		if (focusGame) void tick().then(() => focusActiveGame());
 		if (typeof window === 'undefined') return;
 		const nextUrl = new URL(window.location.href);
 		if (game === DEFAULT_ARCADE_GAME) {
@@ -79,7 +103,7 @@
 	}
 </script>
 
-<div class="arcade-shell">
+<div class="arcade-shell" bind:this={shellEl}>
 	<header class="arcade-toolbar">
 		<span class="arcade-toolbar-label">
 			<span class="term-prompt" aria-hidden="true">$</span> games
@@ -90,7 +114,7 @@
 					type="button"
 					class="arcade-tab"
 					aria-current={selected === game.id ? 'true' : undefined}
-					onclick={() => selectGame(game.id)}
+					onclick={(event) => selectGame(game.id, event.detail > 0)}
 				>
 					<span class="arcade-tab-index">{String(index + 1).padStart(2, '0')}</span>
 					<span class="arcade-tab-name">{game.title}</span>

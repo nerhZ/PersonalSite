@@ -5,10 +5,25 @@
 	import { site } from '../site';
 
 	type Line = { kind: 'command' | 'output' | 'error'; text: string };
+	type Segment = { text: string; href?: string };
 
 	const projects = getProjects();
-	const commandNames = ['help', 'whoami', 'projects', 'open', 'ls', 'contact', 'date', 'echo', 'clear'];
+	const commandNames = [
+		'help',
+		'whoami',
+		'projects',
+		'open',
+		'cd',
+		'ls',
+		'contact',
+		'date',
+		'echo',
+		'clear'
+	];
 	const prompt = 'visitor@lymbery.dev:~$';
+	const HISTORY_KEY = 'lymbery:terminal-history:v1';
+	const MAX_HISTORY = 100;
+	const URL_PATTERN = /https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]]/g;
 
 	let lines = $state<Line[]>([
 		{
@@ -19,13 +34,67 @@
 	let input = $state('');
 	let inputEl: HTMLInputElement | undefined = $state();
 	let outputEl: HTMLDivElement | undefined = $state();
-	let terminalEl: HTMLDivElement | undefined = $state();
 	let measureEl: HTMLSpanElement | undefined = $state();
 	let caretLeft = $state(0);
 	let selectionStart = $state(0);
 	let inputScrollLeft = $state(0);
+	let isTouch = $state(false);
+	let inputFocused = $state(false);
 	let history: string[] = [];
 	let historyIndex = -1;
+
+	function linkify(text: string): Segment[] {
+		const parts: Segment[] = [];
+		let lastIndex = 0;
+
+		for (const match of text.matchAll(URL_PATTERN)) {
+			const index = match.index ?? 0;
+			if (index > lastIndex) parts.push({ text: text.slice(lastIndex, index) });
+			parts.push({ text: match[0], href: match[0] });
+			lastIndex = index + match[0].length;
+		}
+
+		if (lastIndex < text.length) parts.push({ text: text.slice(lastIndex) });
+		return parts.length > 0 ? parts : [{ text }];
+	}
+
+	function focusInput() {
+		if (window.getSelection()?.toString()) return;
+		inputEl?.focus();
+	}
+
+	function handleTerminalClick(event: MouseEvent) {
+		const target = event.target;
+		if (
+			target instanceof Element &&
+			target.closest(
+				'a, button, input, textarea, select, [contenteditable="true"], [role="button"], .terminal-topbar, .terminal-rail'
+			)
+		) {
+			return;
+		}
+		focusInput();
+	}
+
+	function loadHistory(): string[] {
+		try {
+			const raw = window.sessionStorage.getItem(HISTORY_KEY);
+			if (!raw) return [];
+			const parsed: unknown = JSON.parse(raw);
+			if (!Array.isArray(parsed)) return [];
+			return parsed.filter((item): item is string => typeof item === 'string').slice(-MAX_HISTORY);
+		} catch {
+			return [];
+		}
+	}
+
+	function saveHistory() {
+		try {
+			window.sessionStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-MAX_HISTORY)));
+		} catch {
+			// Ignore storage errors (private browsing / disabled storage).
+		}
+	}
 
 	function syncSelection() {
 		if (!inputEl) return;
@@ -52,28 +121,28 @@
 	});
 
 	onMount(() => {
+		history = loadHistory();
+		isTouch = window.matchMedia('(pointer: coarse)').matches;
+
 		if (window.matchMedia('(pointer: fine)').matches) {
 			inputEl?.focus();
 		}
 
-		function focusInput() {
-			inputEl?.focus();
-		}
-
-		terminalEl?.addEventListener('click', focusInput);
+		document.addEventListener('click', handleTerminalClick);
 		document.addEventListener('selectionchange', syncSelection);
 		return () => {
-			terminalEl?.removeEventListener('click', focusInput);
+			document.removeEventListener('click', handleTerminalClick);
 			document.removeEventListener('selectionchange', syncSelection);
 		};
 	});
 
-	async function append(...newLines: Line[]) {
+	function append(...newLines: Line[]) {
 		lines = [...lines, ...newLines];
-		await tick();
-		if (outputEl) {
-			outputEl.scrollTop = outputEl.scrollHeight;
-		}
+		void tick().then(() => {
+			if (outputEl) {
+				outputEl.scrollTop = outputEl.scrollHeight;
+			}
+		});
 	}
 
 	function openExternal(url: string) {
@@ -84,14 +153,14 @@
 		const target = rawTarget.toLowerCase();
 
 		if (target === 'github') {
-			await append({ kind: 'output', text: 'Opening GitHub...' });
 			openExternal(site.github);
+			append({ kind: 'output', text: 'Opening GitHub...' });
 			return;
 		}
 
 		if (target === 'linkedin') {
-			await append({ kind: 'output', text: 'Opening LinkedIn...' });
 			openExternal(site.linkedin);
+			append({ kind: 'output', text: 'Opening LinkedIn...' });
 			return;
 		}
 
@@ -112,7 +181,7 @@
 		const route = routes[target];
 		if (route) {
 			const suffix = target === 'blog' && !site.showBlog ? ' (hidden for now)' : '';
-			await append({ kind: 'output', text: `Opening ${route}${suffix}...` });
+			append({ kind: 'output', text: `Opening ${route}${suffix}...` });
 			await goto(route);
 			return;
 		}
@@ -124,19 +193,19 @@
 
 		if (project) {
 			const destination = project.homepage ?? project.url;
-			await append({ kind: 'output', text: `Opening ${project.name} → ${destination}` });
 			openExternal(destination);
+			append({ kind: 'output', text: `Opening ${project.name} → ${destination}` });
 			return;
 		}
 
-		await append({
+		append({
 			kind: 'error',
 			text: `open: unknown target "${rawTarget}". Try "projects" or "ls".`
 		});
 	}
 
 	async function executeCommand(raw: string) {
-		await append({ kind: 'command', text: raw });
+		append({ kind: 'command', text: raw });
 
 		const trimmed = raw.trim();
 		if (!trimmed) return;
@@ -157,7 +226,7 @@
 				request.includes('hire') || request.includes('job')
 					? "Let's talk - type `contact` to find me."
 					: 'Nice try - this terminal is read-only.';
-			await append({ kind: 'output', text });
+			append({ kind: 'output', text });
 			return;
 		}
 
@@ -169,6 +238,7 @@
 					'  whoami              Who is James?',
 					'  projects            List pinned projects',
 					'  open <target>       Open a project or page',
+					'  cd [path]           Go to a site page (default: home)',
 					'  ls                  List site pages',
 					'  contact             Social links',
 					'  date                Print the current date and time',
@@ -177,12 +247,12 @@
 					'',
 					'Try "open poke", "open arcade", or "open github".'
 				].join('\n');
-				await append({ kind: 'output', text: help });
+				append({ kind: 'output', text: help });
 				return;
 			}
 
 			case 'whoami':
-				await append({ kind: 'output', text: 'James Lymbery - Software Engineer @ SOLARPORT' });
+				append({ kind: 'output', text: 'James Lymbery - Software Engineer @ SOLARPORT' });
 				return;
 
 			case 'projects': {
@@ -194,7 +264,7 @@
 						return lines.join('\n');
 					})
 					.join('\n\n');
-				await append({
+				append({
 					kind: 'output',
 					text: `Pinned projects\n\n${list}\n\nUse "open <name>" to launch one (e.g. open poke).`
 				});
@@ -204,28 +274,55 @@
 			case 'ls': {
 				const entries = ['projects/', 'terminal/', 'arcade/', 'site/'];
 				if (site.showBlog) entries.push('blog/');
-				await append({ kind: 'output', text: entries.join('   ') });
+				append({ kind: 'output', text: entries.join('   ') });
 				return;
 			}
 
 			case 'open': {
 				if (!args.length) {
-					await append({ kind: 'error', text: 'usage: open <target>' });
+					append({ kind: 'error', text: 'usage: open <target>' });
 					return;
 				}
 				await openTarget(args.join(' '));
 				return;
 			}
 
+			case 'cd': {
+				const target = (args[0] ?? '~').toLowerCase();
+				const destinations: Record<string, string> = {
+					'~': '/',
+					'/': '/',
+					'..': '/',
+					home: '/',
+					projects: '/projects',
+					project: '/projects',
+					terminal: '/terminal',
+					arcade: '/arcade',
+					site: '/site',
+					stack: '/site',
+					'this-site': '/site',
+					blog: '/blog'
+				};
+				const destination = destinations[target];
+				if (!destination) {
+					append({ kind: 'error', text: `cd: no such directory: ${args[0]}` });
+					return;
+				}
+				const suffix = target === 'blog' && !site.showBlog ? ' (hidden for now)' : '';
+				append({ kind: 'output', text: `Changing directory to ${destination}${suffix}...` });
+				await goto(destination);
+				return;
+			}
+
 			case 'contact':
-				await append({
+				append({
 					kind: 'output',
-					text: `GitHub:   ${site.github}\nLinkedIn: ${site.linkedin}`
+					text: `Email:    ${site.email}\nGitHub:   ${site.github}\nLinkedIn: ${site.linkedin}`
 				});
 				return;
 
 			case 'date':
-				await append({
+				append({
 					kind: 'output',
 					text: new Date().toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short' })
 				});
@@ -233,30 +330,30 @@
 
 			case 'echo': {
 				const rest = trimmed.slice(commandToken.length).trim();
-				await append({ kind: 'output', text: rest });
+				append({ kind: 'output', text: rest });
 				return;
 			}
 
 			case 'rm':
-				await append({
+				append({
 					kind: 'error',
 					text: "rm: permission denied - this site is static, there's nothing to delete."
 				});
 				return;
 
 			case 'matrix':
-				await append({
+				append({
 					kind: 'output',
 					text: 'Wake up, Neo...\n\nFollow the white rabbit: /arcade'
 				});
 				return;
 
 			case 'exit':
-				await append({ kind: 'output', text: 'There is no exit. Just close the tab.' });
+				append({ kind: 'output', text: 'There is no exit. Just close the tab.' });
 				return;
 
 			default:
-				await append({
+				append({
 					kind: 'error',
 					text: `command not found: ${commandToken}\nType "help" for available commands.`
 				});
@@ -269,7 +366,8 @@
 		setInput('');
 		historyIndex = -1;
 		if (raw.trim()) {
-			history = [...history, raw.trim()];
+			history = [...history, raw.trim()].slice(-MAX_HISTORY);
+			saveHistory();
 		}
 		void executeCommand(raw);
 	}
@@ -352,7 +450,7 @@
 	}
 </script>
 
-<div class="terminal-app" bind:this={terminalEl}>
+<div class="terminal-app">
 	<div class="terminal-output" bind:this={outputEl}>
 		<div class="terminal-history" aria-live="polite">
 			{#each lines as line, index (index)}
@@ -362,7 +460,7 @@
 						<span>{line.text}</span>
 					</div>
 				{:else}
-					<div class="terminal-line" class:terminal-error={line.kind === 'error'}>{line.text}</div>
+					<div class="terminal-line" class:terminal-error={line.kind === 'error'}>{#each linkify(line.text) as part, index (index)}{#if part.href}<a href={part.href} target="_blank" rel="noopener noreferrer">{part.text}</a>{:else}{part.text}{/if}{/each}</div>
 				{/if}
 			{/each}
 		</div>
@@ -389,7 +487,11 @@
 					onkeyup={syncSelection}
 					onclick={syncSelection}
 					onselect={syncSelection}
-					onfocus={syncSelection}
+					onfocus={() => {
+						inputFocused = true;
+						syncSelection();
+					}}
+					onblur={() => (inputFocused = false)}
 					onscroll={syncSelection}
 					autocomplete="off"
 					autocapitalize="off"
@@ -398,6 +500,9 @@
 				/>
 			</span>
 		</form>
+		{#if isTouch && !inputFocused}
+			<button type="button" class="terminal-touch-hint" onclick={focusInput}>tap to type</button>
+		{/if}
 	</div>
 </div>
 
@@ -445,6 +550,16 @@
 
 	.terminal-error {
 		color: var(--term-red);
+	}
+
+	.terminal-line a {
+		color: var(--link);
+		text-decoration: underline;
+		text-underline-offset: 0.16em;
+	}
+
+	.terminal-line a:hover {
+		color: var(--link-hover);
 	}
 
 	.terminal-form {
@@ -505,6 +620,24 @@
 		font: inherit;
 		font-size: 16px;
 		caret-color: transparent;
+	}
+
+	.terminal-touch-hint {
+		align-self: flex-end;
+		margin: 0.45rem 0 0;
+		padding: 0.25rem 0.55rem;
+		border: 1px dashed var(--border);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--muted);
+		font: inherit;
+		font-size: 0.72rem;
+		cursor: pointer;
+	}
+
+	.terminal-touch-hint:hover {
+		border-color: var(--muted);
+		color: var(--fg);
 	}
 
 	.sr-only {

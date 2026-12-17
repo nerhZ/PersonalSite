@@ -52,6 +52,7 @@
 
 	let tiles = $state<Tile[]>([]);
 	let score = $state(0);
+	let gameEl: HTMLDivElement | undefined = $state();
 	let status = $state<Status>('idle');
 	let wonBefore = $state(false);
 	let bestAtStart = $state(0);
@@ -104,6 +105,7 @@
 	}
 
 	function startGame() {
+		gameEl?.focus({ preventScroll: true });
 		clearPending();
 		const initial: Tile[] = [];
 		const first = createSpawnTile(initial);
@@ -250,6 +252,7 @@
 	}
 
 	function primaryAction() {
+		gameEl?.focus({ preventScroll: true });
 		if (status === 'playing') {
 			startGame();
 		} else if (status === 'won') {
@@ -269,7 +272,12 @@
 		if (event.metaKey || event.ctrlKey || event.altKey) return;
 
 		const target = event.target;
-		if (target instanceof HTMLElement && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
+		if (
+			target instanceof HTMLElement &&
+			target.closest('button, a, input, textarea, select, [contenteditable="true"]')
+		) {
+			return;
+		}
 
 		const directions: Record<string, Direction> = {
 			arrowup: 'up',
@@ -289,6 +297,7 @@
 	}
 
 	function handlePointerDown(event: PointerEvent) {
+		gameEl?.focus({ preventScroll: true });
 		if (status !== 'playing') return;
 		pointerStart = { x: event.clientX, y: event.clientY };
 		(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
@@ -320,9 +329,15 @@
 	});
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
-<div class="arcade-game">
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+<div
+	class="arcade-game"
+	role="application"
+	aria-label="2048 game"
+	tabindex="0"
+	bind:this={gameEl}
+	onkeydown={handleKeydown}
+>
 	<div class="arcade-game-top">
 		<div class="arcade-scores">
 			<div class="arcade-score">

@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { formatDateTime } from '../../lib/format';
+	import { site } from '../../lib/site';
 
 	const buildCommit = __BUILD_COMMIT__;
 	const buildTime = formatDateTime(__BUILD_TIME__);
+	const sourceUrl = `${site.github}/${site.repositoryName}`;
 </script>
 
 <header class="page-header">
@@ -26,6 +28,14 @@
 	<div class="fact">
 		<span>Build</span>
 		<strong>{buildCommit} · {buildTime}</strong>
+	</div>
+	<div class="fact">
+		<span>Source</span>
+		<strong>
+			<a href={sourceUrl} target="_blank" rel="noopener noreferrer"
+				>{sourceUrl.replace('https://', '')} ↗</a
+			>
+		</strong>
 	</div>
 </div>
 
@@ -124,6 +134,10 @@
 	font-size: 0.78rem;
 	font-weight: 500;
 	line-height: 1.45;
+}
+
+.fact strong a {
+	color: var(--link);
 }
 
 .stack-section {

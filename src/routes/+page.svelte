@@ -30,11 +30,15 @@
 
 <section class="hero">
 	<h1>James Lymbery</h1>
-	<p class="hero-role">Software Engineer</p>
+	<p class="hero-role">Software Engineer @ SOLARPORT</p>
 	<p class="hero-lede">
 		Project showcase, as well as interactive pages such as <a href="/terminal">Terminal</a> and
 		<a href="/arcade">Arcade</a>.
 	</p>
+	<div class="hero-actions" aria-label="Contact links">
+		<span class="hero-actions-label">Get in touch</span>
+		<a class="hero-cta primary" href={`mailto:${site.email}`}>Email me ↗</a>
+	</div>
 </section>
 
 <section class="home-section">

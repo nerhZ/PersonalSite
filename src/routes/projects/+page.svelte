@@ -7,7 +7,7 @@
 
 <header class="page-header">
 	<h1>Projects</h1>
-	<p class="muted">Pinned projects from my GitHub.</p>
+	<p class="muted">Projects from my GitHub, pinned first.</p>
 </header>
 
-<ProjectList projects={data.projects} />
+<ProjectList projects={data.projects} filterable />

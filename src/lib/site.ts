@@ -4,5 +4,6 @@ export const site = {
 	showBlog: false,
 	github: 'https://github.com/nerhZ',
 	linkedin: 'https://www.linkedin.com/in/jameslymbery/',
+	email: 'contact@lymbery.dev',
 	repositoryName: 'PersonalSite'
 } as const;

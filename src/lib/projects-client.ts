@@ -26,7 +26,18 @@ interface CacheEntry {
 	projects: Project[];
 }
 
-let inflight: Promise<Project[]> | null = null;
+export interface ProjectsResult {
+	projects: Project[];
+	source: 'live' | 'cache' | 'static';
+	fetchedAt: number | null;
+}
+
+interface FreshProjects {
+	projects: Project[];
+	fetchedAt: number;
+}
+
+let inflight: Promise<FreshProjects> | null = null;
 
 function pagesUrl(name: string): string | null {
 	const username = GITHUB_USERNAME.toLowerCase();
@@ -102,7 +113,7 @@ export function mergeProjects(initial: Project[], fetched: Project[]): Project[]
 	return merged.length > 0 ? merged : initial;
 }
 
-function readCache(): Project[] | null {
+function readCache(): CacheEntry | null {
 	if (typeof window === 'undefined') return null;
 	try {
 		const raw = window.localStorage.getItem(CACHE_KEY);
@@ -121,24 +132,26 @@ function readCache(): Project[] | null {
 		const projects = parsed.projects
 			.map(normalizeProject)
 			.filter((project): project is Project => project !== null);
-		return projects.length > 0 ? projects : null;
+		return projects.length > 0 ? { fetchedAt: parsed.fetchedAt, projects } : null;
 	} catch {
 		return null;
 	}
 }
 
-function writeCache(projects: Project[]) {
+function writeCache(projects: Project[]): number {
+	const fetchedAt = Date.now();
 	try {
 		window.localStorage.setItem(
 			CACHE_KEY,
-			JSON.stringify({ fetchedAt: Date.now(), projects } satisfies CacheEntry)
+			JSON.stringify({ fetchedAt, projects } satisfies CacheEntry)
 		);
 	} catch {
 		// Ignore storage errors (private browsing / disabled storage).
 	}
+	return fetchedAt;
 }
 
-async function loadFreshProjects(): Promise<Project[]> {
+async function loadFreshProjects(): Promise<FreshProjects> {
 	const response = await fetch(API_URL, {
 		headers: { Accept: 'application/vnd.github+json' }
 	});
@@ -160,23 +173,40 @@ async function loadFreshProjects(): Promise<Project[]> {
 		throw new Error('GitHub returned no public projects');
 	}
 
-	writeCache(projects);
-	return projects;
+	const fetchedAt = writeCache(projects);
+	return { projects, fetchedAt };
 }
 
-export async function fetchLiveProjects(initial: Project[]): Promise<Project[]> {
-	if (typeof window === 'undefined') return initial;
+export async function fetchLiveProjects(
+	initial: Project[],
+	options: { force?: boolean } = {}
+): Promise<ProjectsResult> {
+	if (typeof window === 'undefined') {
+		return { projects: initial, source: 'static', fetchedAt: null };
+	}
 
 	try {
-		const cached = readCache();
-		if (cached) return mergeProjects(initial, cached);
+		if (!options.force) {
+			const cached = readCache();
+			if (cached) {
+				return {
+					projects: mergeProjects(initial, cached.projects),
+					source: 'cache',
+					fetchedAt: cached.fetchedAt
+				};
+			}
+		}
 
 		inflight ??= loadFreshProjects().finally(() => {
 			inflight = null;
 		});
 		const fresh = await inflight;
-		return mergeProjects(initial, fresh);
+		return {
+			projects: mergeProjects(initial, fresh.projects),
+			source: 'live',
+			fetchedAt: fresh.fetchedAt
+		};
 	} catch {
-		return initial;
+		return { projects: initial, source: 'static', fetchedAt: null };
 	}
 }
