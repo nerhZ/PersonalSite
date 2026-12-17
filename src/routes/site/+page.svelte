@@ -7,9 +7,19 @@
 	const sourceUrl = `${site.github}/${site.repositoryName}`;
 </script>
 
-<header class="page-header">
-	<h1>This site</h1>
-	<p class="muted">How lymbery.dev is built, deployed, and hosted.</p>
+<header class="page-header site-header">
+	<div>
+		<h1>This site</h1>
+		<p class="muted">How lymbery.dev is built, deployed, and hosted.</p>
+	</div>
+	<a
+		class="source-link"
+		href={sourceUrl}
+		target="_blank"
+		rel="noopener noreferrer"
+		aria-label={`View source on GitHub: ${sourceUrl.replace('https://', '')}`}
+		>Source ↗</a
+	>
 </header>
 
 <div class="stack-facts">
@@ -28,14 +38,6 @@
 	<div class="fact">
 		<span>Build</span>
 		<strong>{buildCommit} · {buildTime}</strong>
-	</div>
-	<div class="fact">
-		<span>Source</span>
-		<strong>
-			<a href={sourceUrl} target="_blank" rel="noopener noreferrer"
-				>{sourceUrl.replace('https://', '')} ↗</a
-			>
-		</strong>
 	</div>
 </div>
 
@@ -104,6 +106,48 @@
 </section>
 
 <style>
+.site-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 0.75rem 1rem;
+}
+
+.site-header > div {
+	min-width: 0;
+}
+
+.source-link {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	padding: 0.4rem 0.7rem;
+	border: 1px solid rgba(151, 219, 174, 0.35);
+	border-radius: 6px;
+	background: rgba(151, 219, 174, 0.06);
+	color: var(--link);
+	font-family: var(--font-mono);
+	font-size: 0.76rem;
+	text-decoration: none;
+	white-space: nowrap;
+	transition:
+		border-color 0.15s ease,
+		background 0.15s ease,
+		color 0.15s ease;
+}
+
+.source-link:hover {
+	border-color: var(--term-green);
+	background: var(--term-green);
+	color: var(--bg);
+}
+
+.source-link:focus-visible {
+	outline: 2px solid var(--term-green);
+	outline-offset: 2px;
+}
+
 .stack-facts {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -134,10 +178,6 @@
 	font-size: 0.78rem;
 	font-weight: 500;
 	line-height: 1.45;
-}
-
-.fact strong a {
-	color: var(--link);
 }
 
 .stack-section {
@@ -244,8 +284,18 @@
 }
 
 @media (max-width: 480px) {
+	.site-header {
+		align-items: flex-start;
+	}
+
 	.stack-facts {
 		grid-template-columns: 1fr;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.source-link {
+		transition: none;
 	}
 }
 </style>
