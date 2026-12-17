@@ -66,15 +66,15 @@ export function sortProjectsByUpdated(projects: Project[]): Project[] {
 
 export function selectProjects(projects: Project[], limit?: number): Project[] {
 	const sorted = sortProjectsByUpdated(projects);
-	if (limit === undefined) return sorted;
+	const pinned = sorted.filter((project) => project.pinned);
+	const nonPinned = sorted.filter((project) => !project.pinned);
+
+	if (limit === undefined) return [...pinned, ...nonPinned];
 
 	const max = Math.max(0, limit);
-	const pinned = sorted.filter((project) => project.pinned).slice(0, max);
-	const remaining = sorted
-		.filter((project) => !project.pinned)
-		.slice(0, Math.max(0, max - pinned.length));
-	const chosen = new Set([...pinned, ...remaining].map((project) => project.name.toLowerCase()));
-	return sorted.filter((project) => chosen.has(project.name.toLowerCase()));
+	const chosenPinned = pinned.slice(0, max);
+	const remainingSlots = Math.max(0, max - chosenPinned.length);
+	return [...chosenPinned, ...nonPinned.slice(0, remainingSlots)];
 }
 
 const rawData = data as { projects?: unknown };
@@ -85,7 +85,7 @@ const projects: Project[] = Array.isArray(rawData.projects)
 	: [];
 
 export function getProjects(): Project[] {
-	return sortProjectsByUpdated(projects);
+	return selectProjects(projects);
 }
 
 export function languageColor(language: string | null): string {

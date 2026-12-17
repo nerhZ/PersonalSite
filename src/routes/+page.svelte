@@ -31,7 +31,10 @@
 <section class="hero">
 	<h1>James Lymbery</h1>
 	<p class="hero-role">Software Engineer</p>
-	<p class="hero-lede">A selection of things I've built, plus a few experiments.</p>
+	<p class="hero-lede">
+		Project showcase, as well as interactive pages such as <a href="/terminal">Terminal</a> and
+		<a href="/arcade">Arcade</a>.
+	</p>
 </section>
 
 <section class="home-section">

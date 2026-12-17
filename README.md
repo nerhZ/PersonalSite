@@ -11,13 +11,14 @@ game, project refresh, and blinking cursors run entirely in the browser.
 - Full-screen dark terminal design with a fixed right navigation rail and mobile bottom dock
 - Prerendered pages: Home, Projects, Terminal, Arcade, This site, and hidden blog routes
 - Projects sourced from GitHub, with a checked-in build-time cache, pinned badges, and client-side
-  public API refresh; home shows up to 5 total sorted by last updated
+  public API refresh; pinned projects first, home shows up to 5 total
 - Automatic GitHub Pages "Live demo" links via `homepage` / `has_pages`
 - Interactive terminal with command history, tab completion, and synchronized cursor styling
 - Canvas Snake game with a `localStorage` high score
 - Blog powered by mdsvex, kept available behind a feature flag
 - Centralized route titles, canonical URLs, Open Graph/Twitter metadata, social preview image, and icons
 - Standalone terminal-styled 404 page
+- Terminal-style page transitions: a quick top-down clip-path reveal with a green scanline sweep
 - No analytics, cookies, or third-party scripts; project cards refresh from GitHub's public API in
   the browser (sharing the visitor's IP with GitHub)
 
@@ -144,6 +145,17 @@ Extra pages:
   `vite.config.ts` (`__BUILD_COMMIT__` from `git rev-parse --short HEAD`, `__BUILD_TIME__` at build
   time).
 
+## Page transitions
+
+Client-side navigation uses the View Transitions API through SvelteKit's `onNavigate` hook in
+`src/routes/+layout.svelte`. Only `.terminal-topbar` is excluded as static chrome via its own
+`view-transition-name`; its snapshot holds the old path until the sweep finishes, then swaps to the
+new path. The rest of the page, including the main content, right nav rail, footer, and mobile dock,
+is captured in the root snapshot and reveals together with a 170ms top-down `clip-path` wipe plus a
+thin green scanline sweep. Outgoing content fades over 90ms. Browsers without
+`document.startViewTransition` navigate normally, and `prefers-reduced-motion: reduce` disables both
+the JS transition and CSS animations.
+
 ## Pinned projects and live refresh
 
 The home page and `/projects` display the repositories pinned on
@@ -177,12 +189,13 @@ to GitHub, which shares their IP address with GitHub. Failures and rate limits s
 static cache. The unauthenticated GitHub API allows 60 requests/hour per visitor IP.
 
 **Pinned visibility and ordering:** pinned status comes from the cached `pinned` flag; the browser
-API cannot detect newly pinned/unpinned repos, so run `bun run sync:projects` to update it. All
-projects are sorted by `pushedAt` descending. The home page shows at most 5 total: every pinned
-project is included first (up to 5 most recently updated pinned if there are more), then remaining
-slots are filled with the most recently updated non-pinned repos; the final selection is sorted by
-last updated. Non-pinned repos have no badge; pinned repos show a `Pinned` badge with a pin icon to
-the left of the `Updated` date. `/projects` lists all available projects sorted by last updated.
+API cannot detect newly pinned/unpinned repos, so run `bun run sync:projects` to update it. Projects
+are ordered pinned first, then non-pinned, with each group sorted by `pushedAt` descending. The home
+page shows at most 5 total: pinned projects always come first (up to 5 most recently updated pinned
+if there are more), then remaining slots are filled with the most recently updated non-pinned
+repos. Non-pinned repos have no badge; pinned repos show a `Pinned` badge with a pin icon to the
+left of the `Updated` date. `/projects` lists all available projects with the same pinned-first,
+last-updated ordering.
 
 Live demo links: a card gets `Live demo ↗` from its GitHub `homepage` field. If `homepage` is empty
 and the repo reports `has_pages: true`, both the sync script and client derive

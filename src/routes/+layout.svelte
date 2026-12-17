@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { getPostBySlug } from '../lib/posts';
 	import { site } from '../lib/site';
@@ -7,6 +8,28 @@
 
 	let { children }: LayoutProps = $props();
 	const year = new Date().getFullYear();
+	let scanlineActive = $state(false);
+
+	onNavigate((navigation) => {
+		const doc = document as Document & {
+			startViewTransition?: (update: () => Promise<void>) => { finished: Promise<void> } | undefined;
+		};
+		if (!doc.startViewTransition) return;
+		if (!navigation.from || navigation.from.url.pathname === navigation.to?.url.pathname) return;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+		scanlineActive = true;
+		return new Promise<void>((resolve) => {
+			const transition = doc.startViewTransition!(async () => {
+				resolve();
+				await navigation.complete;
+			});
+			const clearScanline = () => {
+				scanlineActive = false;
+			};
+			transition?.finished.then(clearScanline, clearScanline);
+		});
+	});
 
 	const navItems = [
 		{ href: '/projects', label: 'Projects' },
@@ -20,6 +43,7 @@
 		rawPathname.length > 1 && rawPathname.endsWith('/') ? rawPathname.slice(0, -1) : rawPathname
 	);
 	const isTerminal = $derived(pathname === '/terminal');
+	const isHome = $derived(pathname === '/' && page.status < 400);
 
 	const blogPost = $derived(
 		pathname.startsWith('/blog/') ? getPostBySlug(pathname.slice('/blog/'.length)) : undefined
@@ -53,7 +77,7 @@
 
 		switch (pathname) {
 			case '/':
-				return 'James Lymbery is a software engineer. A selection of projects and experiments.';
+				return 'James Lymbery is a software engineer. Project showcase, plus interactive Terminal and Arcade pages.';
 			case '/projects':
 				return 'Projects by James Lymbery, pinned from GitHub.';
 			case '/terminal':
@@ -110,17 +134,19 @@
 </svelte:head>
 
 <div class="terminal-screen" class:terminal-page={isTerminal}>
+	<div class="transition-scanline" class:active={scanlineActive} aria-hidden="true"></div>
+
 	<header class="terminal-topbar">
 		<div class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></div>
 		<span class="terminal-title">
 			<span class="terminal-title-prompt">visitor@lymbery.dev:~$</span>{' '}
-			{#if pathname === '/'}
+			{#if isHome}
 				<span class="terminal-title-target">whoami</span>
-			{:else}
+			{:else if pathname !== '/'}
 				<span class="terminal-title-target">~{pathname}</span>
 			{/if}
 		</span>
-		{#if pathname === '/'}
+		{#if isHome}
 			<span class="blink-cursor" aria-hidden="true"></span>
 		{/if}
 		{#if isTerminal}
@@ -138,7 +164,7 @@
 				<a
 					class="terminal-nav-brand"
 					href="/"
-					aria-current={pathname === '/' ? 'page' : undefined}>lymbery.dev</a
+					aria-current={isHome ? 'page' : undefined}>lymbery.dev</a
 				>
 				<div class="terminal-nav-links">
 					{#each navItems as item (item.href)}
