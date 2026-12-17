@@ -4,6 +4,7 @@
 	import { languageColor, selectProjects, type Project } from '../projects';
 	import { fetchLiveProjects } from '../projects-client';
 	import { site } from '../site';
+	import Popover from './Popover.svelte';
 
 	let {
 		projects: staticProjects,
@@ -292,9 +293,14 @@
 					<div class="project-links">
 						{#if project.homepage}
 							{#if isCurrentRepo(project)}
-								<span class="project-link-disabled" title="This site is already open">
-									Live site · already here
-								</span>
+								<Popover
+									label="Already here"
+									className="project-link-disabled"
+									ariaLabel="Live site, already here"
+									align="end"
+								>
+									Live site
+								</Popover>
 							{:else}
 								<a href={project.homepage} target="_blank" rel="noopener noreferrer"
 									>Live site ↗</a

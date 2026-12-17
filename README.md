@@ -73,7 +73,9 @@ src/
       BreakoutGame.svelte      canvas Breakout game
       FormattedDate.svelte
       Game2048.svelte          grid 2048 game
+      Modal.svelte             reusable animated terminal-style dialog shell
       NotFound.svelte          shared terminal-styled 404 output
+      Popover.svelte           reusable hover/focus popover
       PostList.svelte          shared post listing on home and /blog
       ProjectList.svelte       project cards, pinned badges, filters, sync status, live/release links
       SnakeGame.svelte         canvas Snake game
@@ -240,7 +242,8 @@ normalized to `https://` (for example `lymbery.dev` becomes `https://lymbery.dev
 empty and the repo reports `has_pages: true`, both the sync script and client derive
 `https://nerhz.github.io/<repo>/` (or `https://nerhz.github.io/` for `nerhz.github.io`). URLs are
 restricted to `http`/`https`. The card for `site.repositoryName` renders a greyed-out,
-non-clickable `Live site · already here` label instead of linking back to this site.
+non-clickable `Live site` label with an `Already here` hover popover instead of linking back to this
+site.
 
 Latest release links: a card with cached `latestRelease` metadata gets `Download latest <tag> ↗`
 next to `Live site` and before `Source ↗`, linking to the GitHub release page with the release tag

@@ -145,7 +145,10 @@
 		if (navigation.to?.url.hash) return;
 		routeAnnouncement = pageTitle;
 		await tick();
-		mainEl?.focus({ preventScroll: true });
+		const active = document.activeElement;
+		if (!active || active === document.body || active === document.documentElement) {
+			mainEl?.focus({ preventScroll: true });
+		}
 	});
 
 	$effect(() => {
