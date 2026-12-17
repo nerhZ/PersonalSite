@@ -1,5 +1,5 @@
 {
-	"syncedAt": "2026-12-17T02:41:14.127Z",
+	"syncedAt": "2026-12-17T14:23:26.511Z",
 	"projects": [
 		{
 			"name": "WindowsAudioSwitcher",
@@ -17,7 +17,11 @@
 			],
 			"stars": 0,
 			"pushedAt": "2026-12-15T21:33:15Z",
-			"pinned": true
+			"pinned": true,
+			"latestRelease": {
+				"tag": "v2.5.2",
+				"url": "https://github.com/nerhZ/WindowsAudioSwitcher/releases/tag/v2.5.2"
+			}
 		},
 		{
 			"name": "PokeRemote",
@@ -28,7 +32,8 @@
 			"topics": [],
 			"stars": 0,
 			"pushedAt": "2026-12-15T15:20:25Z",
-			"pinned": true
+			"pinned": true,
+			"latestRelease": null
 		},
 		{
 			"name": "LocalCloud",
@@ -43,7 +48,8 @@
 			],
 			"stars": 0,
 			"pushedAt": "2026-06-23T12:56:52Z",
-			"pinned": true
+			"pinned": true,
+			"latestRelease": null
 		}
 	]
 }

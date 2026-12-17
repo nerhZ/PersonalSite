@@ -1,5 +1,10 @@
 import data from './data/projects.json';
 
+export interface LatestRelease {
+	tag: string;
+	url: string;
+}
+
 export interface Project {
 	name: string;
 	description: string | null;
@@ -10,6 +15,7 @@ export interface Project {
 	stars: number;
 	pushedAt: string;
 	pinned: boolean;
+	latestRelease: LatestRelease | null;
 }
 
 const languageColors: Record<string, string> = {
@@ -43,6 +49,15 @@ export function safeUrl(value: unknown): string | null {
 	}
 }
 
+function normalizeLatestRelease(value: unknown): LatestRelease | null {
+	if (!value || typeof value !== 'object') return null;
+	const raw = value as Record<string, unknown>;
+	if (typeof raw.tag !== 'string' || raw.tag.trim() === '') return null;
+	const url = safeUrl(raw.url);
+	if (!url) return null;
+	return { tag: raw.tag.trim(), url };
+}
+
 export function normalizeProject(value: unknown): Project | null {
 	if (!value || typeof value !== 'object') return null;
 	const raw = value as Record<string, unknown>;
@@ -63,7 +78,8 @@ export function normalizeProject(value: unknown): Project | null {
 			: [],
 		stars: typeof raw.stars === 'number' && Number.isFinite(raw.stars) ? raw.stars : 0,
 		pushedAt: new Date(raw.pushedAt).toISOString(),
-		pinned: raw.pinned === true
+		pinned: raw.pinned === true,
+		latestRelease: normalizeLatestRelease(raw.latestRelease)
 	};
 }
 

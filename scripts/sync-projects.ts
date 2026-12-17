@@ -28,6 +28,13 @@ interface GitHubRepo {
 	visibility?: string | null;
 }
 
+interface GitHubRelease {
+	tag_name?: string;
+	html_url?: string;
+	draft?: boolean;
+	prerelease?: boolean;
+}
+
 function safeUrl(value: string | null | undefined): string | null {
 	if (typeof value !== 'string') return null;
 	const trimmed = value.trim();
@@ -63,6 +70,7 @@ interface Project {
 	stars: number;
 	pushedAt: string;
 	pinned: boolean;
+	latestRelease: { tag: string; url: string } | null;
 }
 
 async function getPinnedRepoNames(): Promise<string[]> {
@@ -96,6 +104,36 @@ async function getPinnedRepoNames(): Promise<string[]> {
 	return names;
 }
 
+async function getLatestRelease(name: string): Promise<Project['latestRelease']> {
+	const response = await fetch(
+		`https://api.github.com/repos/${USERNAME}/${name}/releases/latest`,
+		{ headers: apiHeaders }
+	);
+
+	if (response.status === 404) return null;
+	if (!response.ok) {
+		const body = await response.text();
+		throw new Error(
+			`GitHub release API failed for ${name} (${response.status}): ${body.slice(0, 200)}`
+		);
+	}
+
+	const release = (await response.json()) as GitHubRelease;
+	if (release.draft || release.prerelease) return null;
+
+	const tag = typeof release.tag_name === 'string' ? release.tag_name.trim() : '';
+	if (!tag) {
+		throw new Error(`Invalid latest release tag for ${name}`);
+	}
+
+	const url = safeUrl(release.html_url);
+	if (!url) {
+		throw new Error(`Invalid latest release URL for ${name}: ${release.html_url}`);
+	}
+
+	return { tag, url };
+}
+
 async function getRepo(name: string): Promise<Project> {
 	const response = await fetch(`https://api.github.com/repos/${USERNAME}/${name}`, {
 		headers: apiHeaders
@@ -117,6 +155,8 @@ async function getRepo(name: string): Promise<Project> {
 		throw new Error(`Invalid repository URL for ${name}: ${repo.html_url}`);
 	}
 
+	const latestRelease = await getLatestRelease(name);
+
 	return {
 		name,
 		description: repo.description,
@@ -126,7 +166,8 @@ async function getRepo(name: string): Promise<Project> {
 		topics: repo.topics ?? [],
 		stars: repo.stargazers_count,
 		pushedAt: repo.pushed_at,
-		pinned: true
+		pinned: true,
+		latestRelease
 	};
 }
 

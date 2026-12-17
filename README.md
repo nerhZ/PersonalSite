@@ -13,6 +13,7 @@ games, project refresh, and blinking cursors run entirely in the browser.
 - Projects sourced from GitHub, with a checked-in build-time cache, pinned badges, and client-side
   public API refresh; pinned projects first, home shows up to 5 total
 - Automatic GitHub "Live site" links via `homepage` / `has_pages`, with the current site repo shown disabled as "Already here"
+- "Download latest" links to the latest GitHub release for pinned projects with a release
 - Interactive terminal with command history, tab completion, and synchronized cursor styling
 - Arcade page with Snake, 2048, and Breakout, top game tabs, keyboard and touch controls, and
   unified `localStorage` best scores
@@ -55,7 +56,7 @@ src/
     projects.ts                typed access to cached projects + language colours
     projects-client.ts         client-side GitHub refresh, merge, Pages links, localStorage cache
     site.ts                    feature flags (showBlog) + GitHub/LinkedIn links
-    data/projects.json         generated cache of pinned GitHub repos (checked in)
+    data/projects.json         generated cache of pinned GitHub repos and latest releases (checked in)
     assets/og-image.svg        source for the 1200x630 social preview image
     components/
       Arcade.svelte            open arcade page, top tabs, game switching
@@ -63,7 +64,7 @@ src/
       FormattedDate.svelte
       Game2048.svelte          grid 2048 game
       PostList.svelte          shared post listing on home and /blog
-      ProjectList.svelte       project cards with pinned badges, live refresh, optional limit
+      ProjectList.svelte       project cards with pinned badges, live/release links, optional limit
       SnakeGame.svelte         canvas Snake game
       Terminal.svelte          interactive /terminal shell
     templates/
@@ -76,7 +77,7 @@ src/
     projects/
       +page.ts / +page.svelte  pinned projects listing
     terminal/+page.svelte      terminal page
-    arcade/+page.svelte        arcade cabinet page
+    arcade/+page.svelte        open arcade page
     site/+page.svelte          architecture/colophon page
     blog/
       +page.ts / +page.svelte  post index (hidden from UI while showBlog is false)
@@ -180,7 +181,9 @@ bun run sync:projects
 1. fetches the public GitHub profile page and extracts pinned repository names;
 2. calls the GitHub REST API for each repo (description, language, topics, homepage, pushed date,
    stars, `has_pages`);
-3. writes `src/lib/data/projects.json`, which is committed and imported at build time, with
+3. calls `/repos/nerhZ/<repo>/releases/latest` for each repo and stores `latestRelease` (`tag` and
+   release page `url`) or `null` when there is no latest release;
+4. writes `src/lib/data/projects.json`, which is committed and imported at build time, with
    `"pinned": true` on each cached entry.
 
 The build reads only the cached JSON, so it works offline and is not rate-limited. Run
@@ -191,12 +194,13 @@ rate limits); no token is shipped to the browser.
 Client-side refresh: `ProjectList.svelte` keeps static cards as SSR/fallback content and, on mount,
 calls `src/lib/projects-client.ts` to fetch
 `https://api.github.com/users/nerhZ/repos?per_page=100&sort=pushed&direction=desc` in the browser.
-It refreshes the cached pinned projects with live metadata, appends public non-fork repos missing
-from the cache, explicitly rejects anything with `private: true` or a non-`public` `visibility`,
-excludes the `nerhZ/nerhZ` profile repo, and caches results in `localStorage` under
-`lymbery:github-projects:v3` for 15 minutes. This request goes directly from the visitor's browser
-to GitHub, which shares their IP address with GitHub. Failures and rate limits silently keep the
-static cache. The unauthenticated GitHub API allows 60 requests/hour per visitor IP.
+It refreshes the cached pinned projects with live metadata, preserves their synchronized
+`latestRelease` metadata and pinned status, appends public non-fork repos missing from the cache,
+explicitly rejects anything with `private: true` or a non-`public` `visibility`, excludes the
+`nerhZ/nerhZ` profile repo, and caches results in `localStorage` under `lymbery:github-projects:v4`
+for 15 minutes. This request goes directly from the visitor's browser to GitHub, which shares their
+IP address with GitHub. Failures and rate limits silently keep the static cache. The
+unauthenticated GitHub API allows 60 requests/hour per visitor IP.
 
 **Pinned visibility and ordering:** pinned status comes from the cached `pinned` flag; the browser
 API cannot detect newly pinned/unpinned repos, so run `bun run sync:projects` to update it. Projects
@@ -214,6 +218,12 @@ empty and the repo reports `has_pages: true`, both the sync script and client de
 restricted to `http`/`https`. The card for `site.repositoryName` renders a greyed-out,
 non-clickable `Live site` label with an `Already here` hover tooltip instead of linking back to this
 site.
+
+Latest release links: a card with cached `latestRelease` metadata gets `Download latest ↗` next to
+`Live site` and before `Source ↗`, linking to the GitHub release page with the release tag in its
+tooltip and accessible label. Release metadata is refreshed by `bun run sync:projects`; GitHub's
+`releases/latest` endpoint excludes drafts and prereleases. Non-pinned repos fetched live in the
+browser have no cached release metadata, so they do not show the link.
 
 ## Writing a post
 

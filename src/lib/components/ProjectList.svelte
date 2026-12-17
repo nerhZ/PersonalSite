@@ -99,6 +99,16 @@
 							<a href={project.homepage} target="_blank" rel="noopener noreferrer">Live site ↗</a>
 						{/if}
 					{/if}
+					{#if project.latestRelease}
+						<a
+							href={project.latestRelease.url}
+							target="_blank"
+							rel="noopener noreferrer"
+							title={`Latest release: ${project.latestRelease.tag}`}
+							aria-label={`Download latest release ${project.latestRelease.tag}`}
+							>Download latest ↗</a
+						>
+					{/if}
 					<a href={project.url} target="_blank" rel="noopener noreferrer">Source ↗</a>
 				</div>
 			</div>
