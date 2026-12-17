@@ -3,10 +3,16 @@
 	import { formatMonthYear } from '../format';
 	import { languageColor, selectProjects, type Project } from '../projects';
 	import { fetchLiveProjects } from '../projects-client';
+	import { site } from '../site';
 
 	let { projects: staticProjects, limit }: { projects: Project[]; limit?: number } = $props();
 	let liveProjects = $state<Project[] | null>(null);
 	const projects = $derived(selectProjects(liveProjects ?? staticProjects, limit));
+	const currentRepoName = site.repositoryName.toLowerCase();
+
+	function isCurrentRepo(project: Project): boolean {
+		return project.name.toLowerCase() === currentRepoName;
+	}
 
 	onMount(() => {
 		let cancelled = false;
@@ -27,9 +33,14 @@
 	{#each projects as project (project.name)}
 		<article class="project-card">
 			<header class="project-card-header">
-				<h3>
-					<a href={project.url} target="_blank" rel="noopener noreferrer">{project.name}</a>
-				</h3>
+				<div class="project-card-title">
+					<h3>
+						<a href={project.url} target="_blank" rel="noopener noreferrer">{project.name}</a>
+					</h3>
+					{#if isCurrentRepo(project)}
+						<span class="project-visiting">Currently visiting</span>
+					{/if}
+				</div>
 				<div class="project-card-badges">
 					{#if project.pinned}
 						<span class="project-pinned">
@@ -78,7 +89,15 @@
 
 				<div class="project-links">
 					{#if project.homepage}
-						<a href={project.homepage} target="_blank" rel="noopener noreferrer">Live demo ↗</a>
+						{#if isCurrentRepo(project)}
+							<span
+								class="project-link-disabled"
+								data-tooltip="Already here"
+								aria-label="Live site, already here">Live site</span
+							>
+						{:else}
+							<a href={project.homepage} target="_blank" rel="noopener noreferrer">Live site ↗</a>
+						{/if}
 					{/if}
 					<a href={project.url} target="_blank" rel="noopener noreferrer">Source ↗</a>
 				</div>

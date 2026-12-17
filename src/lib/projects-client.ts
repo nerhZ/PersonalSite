@@ -3,7 +3,7 @@ import { site } from './site';
 
 const GITHUB_USERNAME = site.github.split('/').filter(Boolean).at(-1) ?? 'nerhZ';
 const API_URL = `https://api.github.com/users/${GITHUB_USERNAME}/repos?per_page=100&sort=pushed&direction=desc`;
-const CACHE_KEY = 'lymbery:github-projects:v2';
+const CACHE_KEY = 'lymbery:github-projects:v3';
 const CACHE_TTL_MS = 15 * 60 * 1000;
 
 export interface GitHubRepo {

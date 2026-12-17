@@ -12,7 +12,7 @@ game, project refresh, and blinking cursors run entirely in the browser.
 - Prerendered pages: Home, Projects, Terminal, Arcade, This site, and hidden blog routes
 - Projects sourced from GitHub, with a checked-in build-time cache, pinned badges, and client-side
   public API refresh; pinned projects first, home shows up to 5 total
-- Automatic GitHub Pages "Live demo" links via `homepage` / `has_pages`
+- Automatic GitHub "Live site" links via `homepage` / `has_pages`, with the current site repo shown disabled as "Already here"
 - Interactive terminal with command history, tab completion, and synchronized cursor styling
 - Canvas Snake game with a `localStorage` high score
 - Blog powered by mdsvex, kept available behind a feature flag
@@ -193,14 +193,17 @@ API cannot detect newly pinned/unpinned repos, so run `bun run sync:projects` to
 are ordered pinned first, then non-pinned, with each group sorted by `pushedAt` descending. The home
 page shows at most 5 total: pinned projects always come first (up to 5 most recently updated pinned
 if there are more), then remaining slots are filled with the most recently updated non-pinned
-repos. Non-pinned repos have no badge; pinned repos show a `Pinned` badge with a pin icon to the
-left of the `Updated` date. `/projects` lists all available projects with the same pinned-first,
-last-updated ordering.
+repos. Non-pinned repos have no badge; pinned repos show a `Pinned` badge with a pin icon above the
+`Updated` date. `/projects` lists all available projects with the same pinned-first, last-updated
+ordering.
 
-Live demo links: a card gets `Live demo ↗` from its GitHub `homepage` field. If `homepage` is empty
-and the repo reports `has_pages: true`, both the sync script and client derive
+Live site links: a card gets `Live site ↗` from its GitHub `homepage` field. Scheme-less values are
+normalized to `https://` (for example `lymbery.dev` becomes `https://lymbery.dev/`). If `homepage` is
+empty and the repo reports `has_pages: true`, both the sync script and client derive
 `https://nerhz.github.io/<repo>/` (or `https://nerhz.github.io/` for `nerhz.github.io`). URLs are
-restricted to `http`/`https`.
+restricted to `http`/`https`. The card for `site.repositoryName` renders a greyed-out,
+non-clickable `Live site` label with an `Already here` hover tooltip instead of linking back to this
+site.
 
 ## Writing a post
 
