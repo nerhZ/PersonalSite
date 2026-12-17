@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+	<rect width="1200" height="630" fill="#0e0d0c"/>
+	<rect width="1200" height="58" fill="#141312"/>
+	<line x1="0" y1="58" x2="1200" y2="58" stroke="#2c2a27" stroke-width="1"/>
+	<circle cx="42" cy="29" r="9" fill="#e08b63"/>
+	<circle cx="72" cy="29" r="9" fill="#47433e"/>
+	<circle cx="102" cy="29" r="9" fill="#47433e"/>
+	<text x="136" y="36" fill="#97dbae" font-family="DejaVu Sans Mono" font-size="21">visitor@lymbery.dev:~$ <tspan fill="#eceae5">whoami</tspan></text>
+	<rect x="540" y="18" width="7" height="22" fill="#97dbae"/>
+
+	<text x="92" y="285" font-family="DejaVu Sans" font-weight="bold" font-size="84" fill="#eceae5">James Lymbery</text>
+	<text x="96" y="345" font-family="DejaVu Sans Mono" font-weight="bold" font-size="29" fill="#e08b63">Software Engineer</text>
+	<text x="96" y="415" font-family="DejaVu Sans" font-size="29" fill="#a6a29a">Projects, experiments, and a tiny terminal.</text>
+
+	<line x1="96" y1="478" x2="1080" y2="478" stroke="#2c2a27" stroke-width="1"/>
+	<text x="96" y="544" font-family="DejaVu Sans Mono" font-size="22" fill="#918d86">lymbery.dev  ·  projects  ·  terminal  ·  arcade  ·  site</text>
+
+	<rect x="868" y="195" width="232" height="280" rx="14" fill="#121110" stroke="#2c2a27" stroke-width="2"/>
+	<text x="894" y="247" font-family="DejaVu Sans" font-weight="bold" font-size="25" fill="#eceae5">lymbery.dev</text>
+	<line x1="894" y1="267" x2="1074" y2="267" stroke="#2c2a27" stroke-width="1.5"/>
+	<g font-family="DejaVu Sans Mono" font-size="20" fill="#a6a29a">
+		<text x="912" y="310">Projects</text>
+		<text x="912" y="354">Terminal</text>
+		<text x="912" y="398">Arcade</text>
+		<text x="912" y="442">Site</text>
+	</g>
+</svg>

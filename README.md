@@ -1,0 +1,217 @@
+# lymbery.dev
+
+Source for [lymbery.dev](https://lymbery.dev), a terminal-inspired personal site and blog.
+
+Built with SvelteKit and `adapter-static`: every page is prerendered into plain static files with no
+application server, database, or runtime backend. Interactive extras such as the terminal, Snake
+game, project refresh, and blinking cursors run entirely in the browser.
+
+## Features
+
+- Full-screen dark terminal design with a fixed right navigation rail and mobile bottom dock
+- Prerendered pages: Home, Projects, Terminal, Arcade, This site, and hidden blog routes
+- Projects sourced from GitHub, with a checked-in build-time cache and client-side public API refresh
+- Automatic GitHub Pages "Live demo" links via `homepage` / `has_pages`
+- Interactive terminal with command history, tab completion, and synchronized cursor styling
+- Canvas Snake game with a `localStorage` high score
+- Blog powered by mdsvex, kept available behind a feature flag
+- Centralized route titles, canonical URLs, Open Graph/Twitter metadata, social preview image, and icons
+- Standalone terminal-styled 404 page
+- No analytics, cookies, or third-party scripts; project cards refresh from GitHub's public API in
+  the browser (sharing the visitor's IP with GitHub)
+
+## Tech stack
+
+- [SvelteKit](https://svelte.dev/docs/kit) 3 with Svelte 5 (runes mode) and TypeScript
+- [`@sveltejs/adapter-static`](https://svelte.dev/docs/kit/adapter-static) - output in `build/`
+- [mdsvex](https://mdsvex.com/) 1.2 as a Vite plugin for Markdown posts
+- bun for installs, scripts, and the dev server
+- Plain custom CSS in `src/app.css` (dark terminal theme, fixed right nav rail on desktop, mobile
+  bottom dock)
+
+SvelteKit 3 notes:
+
+- There is no `svelte.config.js`; config lives in `vite.config.ts` inside `sveltekit({...})`.
+- mdsvex is a Vite plugin listed before `sveltekit()` and registers `.md`/`.svx` extensions.
+- `tsconfig.json` must include `"$app/types"` in `compilerOptions.types`.
+- `paths.relative: false` keeps built asset URLs root-relative (`/_app/immutable/...`).
+
+## Project structure
+
+```text
+scripts/
+  sync-projects.ts             fetches pinned repos from GitHub into projects.json
+src/
+  ambient.d.ts                 __BUILD_COMMIT__ / __BUILD_TIME__ globals
+  app.css                      global styles
+  app.html                     HTML shell
+  lib/
+    format.ts                  date formatting
+    posts.ts                   reads post frontmatter via import.meta.glob
+    projects.ts                typed access to cached projects + language colours
+    projects-client.ts         client-side GitHub refresh, merge, Pages links, localStorage cache
+    site.ts                    feature flags (showBlog) + GitHub/LinkedIn links
+    data/projects.json         generated cache of pinned GitHub repos (checked in)
+    assets/og-image.svg        source for the 1200x630 social preview image
+    components/
+      FormattedDate.svelte
+      PostList.svelte          shared post listing on home and /blog
+      ProjectList.svelte       project cards with live refresh on home and /projects
+      Terminal.svelte          interactive /terminal shell
+      SnakeGame.svelte         canvas Snake game for /arcade
+    templates/
+      Post.svelte              mdsvex default template (post header and tags)
+  routes/
+    +layout.ts                 export const prerender = true
+    +layout.svelte             full-screen terminal shell, synced metadata, right nav rail
+    +page.ts / +page.svelte    home page (hero, pinned projects, explore cards; Writing if blog on)
+    +error.svelte              SvelteKit error component
+    projects/
+      +page.ts / +page.svelte  pinned projects listing
+    terminal/+page.svelte      terminal page
+    arcade/+page.svelte        snake game page
+    site/+page.svelte          architecture/colophon page
+    blog/
+      +page.ts / +page.svelte  post index (hidden from UI while showBlog is false)
+      hello-world/+page.md     sample post
+    rss.xml/+server.ts         prerendered RSS feed
+    sitemap.xml/+server.ts     prerendered sitemap (respects showBlog)
+static/
+  404.html                     standalone terminal-styled 404 page
+  apple-touch-icon.png        180x180 full-bleed touch icon
+  favicon.ico                 16/32/48 favicon fallback
+  icon.svg                    JL monogram favicon
+  og-image.png                1200x630 social preview image
+  robots.txt
+deploy.sh                      build + atomic release deploy
+```
+
+Build output from `bun run build` (gitignored):
+
+```text
+build/index.html
+build/projects.html            /projects
+build/terminal.html            /terminal
+build/arcade.html              /arcade
+build/site.html                /site
+build/blog.html                /blog (built even while hidden)
+build/blog/hello-world.html    /blog/hello-world
+build/404.html
+build/rss.xml
+build/sitemap.xml
+build/icon.svg
+build/favicon.ico
+build/apple-touch-icon.png
+build/og-image.png
+build/robots.txt
+build/_app/immutable/...       hashed, immutable assets
+```
+
+URLs have no trailing slash. `/path` maps to `path.html` and `/` to `index.html`.
+
+## Development
+
+```sh
+bun install          # only needed after dependency changes
+bun run dev          # http://127.0.0.1:5173
+bun run check        # svelte-check (TypeScript + Svelte)
+bun run build        # production build into build/
+bun run preview      # preview the production build
+```
+
+The dev server binds to `127.0.0.1` only. Use VS Code Remote SSH port forwarding or an SSH tunnel
+to access it. Run heavy commands (`svelte-check`, `vite build`, dev server) one at a time on
+low-memory machines.
+
+## Pages and feature flags
+
+`src/lib/site.ts` holds shared site config:
+
+- `showBlog` - currently `false`. Hides Blog nav, home Writing section, footer RSS link, and blog
+  sitemap entries. `/blog`, `/blog/hello-world`, and `/rss.xml` still build and work by URL.
+- `github` / `linkedin` - footer links and terminal `contact` output.
+
+Extra pages:
+
+- **`/terminal`** - client-side command shell (`Terminal.svelte`). Commands: `help`, `whoami`,
+  `projects`, `open <target>`, `ls`, `contact`, `date`, `echo`, `clear`, plus history, tab
+  completion, and easter eggs. `open <project>` matches pinned repo names by prefix and opens their
+  homepage or repo; `open blog` still works while hidden.
+- **`/arcade`** - canvas Snake (`SnakeGame.svelte`) using arrow keys/WASD, Space to pause, on-screen
+  D-pad, and a `localStorage` best score under `lymbery-snake-best`.
+- **`/site`** - architecture/colophon page. Build commit/time come from Vite `define` in
+  `vite.config.ts` (`__BUILD_COMMIT__` from `git rev-parse --short HEAD`, `__BUILD_TIME__` at build
+  time).
+
+## Pinned projects and live refresh
+
+The home page and `/projects` display the repositories pinned on
+[github.com/nerhZ](https://github.com/nerhZ), in pinned order.
+
+```sh
+bun run sync:projects
+```
+
+`scripts/sync-projects.ts`:
+
+1. fetches the public GitHub profile page and extracts pinned repository names;
+2. calls the GitHub REST API for each repo (description, language, topics, homepage, pushed date,
+   stars, `has_pages`);
+3. writes `src/lib/data/projects.json`, which is committed and imported at build time.
+
+The build reads only the cached JSON, so it works offline and is not rate-limited. Run
+`bun run sync:projects` and commit the updated JSON when pinned repos or metadata should refresh.
+An optional `GITHUB_TOKEN` environment variable can be set for the sync script only (build-time
+rate limits); no token is shipped to the browser.
+
+Client-side refresh: `ProjectList.svelte` keeps static cards as SSR/fallback content and, on mount,
+calls `src/lib/projects-client.ts` to fetch
+`https://api.github.com/users/nerhZ/repos?per_page=100&sort=pushed&direction=desc` in the browser.
+It merges live metadata into the cached pinned order, appends public non-fork repos missing from
+the cache, explicitly rejects anything with `private: true` or a non-`public` `visibility`, excludes
+the `nerhZ/nerhZ` profile repo, and caches results in `localStorage` under
+`lymbery:github-projects:v1` for 15 minutes. This request goes directly from the visitor's browser
+to GitHub, which shares their IP address with GitHub. Failures and rate limits silently keep the
+static cache. The unauthenticated GitHub API allows 60 requests/hour per visitor IP. The REST API does not
+expose pinned order, so new pins appear appended rather than moving cached pins automatically.
+
+Live demo links: a card gets `Live demo ↗` from its GitHub `homepage` field. If `homepage` is empty
+and the repo reports `has_pages: true`, both the sync script and client derive
+`https://nerhz.github.io/<repo>/` (or `https://nerhz.github.io/` for `nerhz.github.io`). URLs are
+restricted to `http`/`https`.
+
+## Writing a post
+
+Create `src/routes/blog/<slug>/+page.md`:
+
+```md
+---
+title: My post
+date: 2026-12-16
+description: A short summary used in listings, meta tags, and RSS.
+tags: [notes, svelte]
+---
+
+Post content in Markdown (and Svelte components if needed).
+```
+
+- `title` and `date` are required for the post to appear in listings, RSS, and sitemap.
+  `date` is `YYYY-MM-DD`.
+- `description` is optional but recommended.
+- The slug is the folder name. Use lowercase kebab-case.
+- Frontmatter is rendered through `src/lib/templates/Post.svelte`; use `##` for section headings
+  so there is a single `<h1>` from the template.
+- Code fences are rendered unhighlighted as plain `<pre><code>`; styles live in `src/app.css`.
+- To use a Svelte expression in Markdown, reference `metadata.<key>` (frontmatter is exported as
+  `metadata`), e.g. `{metadata.title}`.
+- `tags` supports a YAML flow list (`[a, b]`) or block list.
+
+RSS (`/rss.xml`) and sitemap (`/sitemap.xml`) are generated from `getPosts()` at build time.
+
+## Deployment
+
+Set `WEB_ROOT` in the environment or in `~/.config/lymbery-dev/deploy.env` (for example
+`WEB_ROOT=/srv/example-site`). `deploy.sh` then builds with bun, copies `build/` into a timestamped
+release directory, atomically swaps the `current` symlink using a unique temporary link, and keeps
+the 5 newest releases. Any static web server can host `build/` with extensionless routes mapped to
+`.html` files and `404.html` configured as the not-found page.

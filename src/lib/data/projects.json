@@ -1,0 +1,39 @@
+{
+	"syncedAt": "2026-12-16T23:33:18.971Z",
+	"projects": [
+		{
+			"name": "WindowsAudioSwitcher",
+			"description": "Switches ALL Windows audio outputs to a selected device. No more mismatched defaults.",
+			"url": "https://github.com/nerhZ/WindowsAudioSwitcher",
+			"homepage": null,
+			"language": "Rust",
+			"topics": [],
+			"stars": 0,
+			"pushedAt": "2026-12-15T21:33:15Z"
+		},
+		{
+			"name": "PokeRemote",
+			"description": "Svelte-based PokeAPI passion project. Provides searching, details, team building and more! Accessible from https://nerhz.github.io/PokeRemote/",
+			"url": "https://github.com/nerhZ/PokeRemote",
+			"homepage": "https://nerhz.github.io/PokeRemote/",
+			"language": "Svelte",
+			"topics": [],
+			"stars": 0,
+			"pushedAt": "2026-12-15T15:20:25Z"
+		},
+		{
+			"name": "LocalCloud",
+			"description": "Locally Hosted \"Cloud\" Storage Solution - Initially built for Final Year Project @ UWE",
+			"url": "https://github.com/nerhZ/LocalCloud",
+			"homepage": null,
+			"language": "TypeScript",
+			"topics": [
+				"cloud",
+				"locally-hosted",
+				"storage"
+			],
+			"stars": 0,
+			"pushedAt": "2026-06-23T12:56:52Z"
+		}
+	]
+}
