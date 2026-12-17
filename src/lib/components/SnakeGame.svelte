@@ -4,11 +4,12 @@
 	const GRID = 20;
 	const CELL = 40;
 	const SIZE = GRID * CELL;
-	const STORAGE_KEY = 'lymbery-snake-best';
 
 	type Point = { x: number; y: number };
 	type Direction = 'up' | 'down' | 'left' | 'right';
 	type Status = 'idle' | 'playing' | 'paused' | 'over';
+
+	let { best, onBest }: { best: number; onBest: (value: number) => void } = $props();
 
 	const DIRECTIONS: Record<Direction, Point> = {
 		up: { x: 0, y: -1 },
@@ -29,7 +30,6 @@
 	let snake = $state<Point[]>(createSnake());
 	let food = $state<Point>({ x: 14, y: 10 });
 	let score = $state(0);
-	let highScore = $state(0);
 	let direction: Direction = 'right';
 	let inputQueue: Direction[] = [];
 	let bestAtStart = $state(0);
@@ -124,14 +124,6 @@
 		});
 	}
 
-	function saveHighScore(value: number) {
-		try {
-			localStorage.setItem(STORAGE_KEY, String(value));
-		} catch {
-			// Ignore storage errors (private browsing / disabled storage).
-		}
-	}
-
 	function endGame() {
 		if (status !== 'playing') return;
 		status = 'over';
@@ -165,10 +157,7 @@
 
 		if (eating) {
 			score += 1;
-			if (score > highScore) {
-				highScore = score;
-				saveHighScore(highScore);
-			}
+			if (score > best) onBest(score);
 			food = randomFood(nextSnake);
 		}
 	}
@@ -199,7 +188,7 @@
 		score = 0;
 		direction = 'right';
 		inputQueue = [];
-		bestAtStart = highScore;
+		bestAtStart = best;
 		accumulator = 0;
 		lastTime = 0;
 		status = 'playing';
@@ -224,6 +213,11 @@
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
+		if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+		const target = event.target;
+		if (target instanceof HTMLElement && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
+
 		const keyDirections: Record<string, Direction> = {
 			arrowup: 'up',
 			w: 'up',
@@ -238,29 +232,20 @@
 		const next = keyDirections[event.key.toLowerCase()];
 		if (next) {
 			if (status !== 'playing') return;
-			const target = event.target;
-			if (target instanceof HTMLElement && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
 			event.preventDefault();
 			queueDirection(next);
 			return;
 		}
 
 		if (event.code === 'Space') {
-			if (event.repeat) return;
-			if (event.target instanceof HTMLButtonElement) return;
+			if (target instanceof HTMLButtonElement) return;
 			event.preventDefault();
+			if (event.repeat) return;
 			primaryAction();
 		}
 	}
 
 	onMount(() => {
-		try {
-			const stored = Number(localStorage.getItem(STORAGE_KEY));
-			if (Number.isFinite(stored) && stored > 0) highScore = stored;
-		} catch {
-			// Ignore storage errors.
-		}
-
 		draw();
 		raf = requestAnimationFrame(loop);
 
@@ -279,16 +264,16 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<div class="arcade">
-	<div class="arcade-top">
-		<div class="scores">
-			<div class="score-box">
+<div class="arcade-game">
+	<div class="arcade-game-top">
+		<div class="arcade-scores">
+			<div class="arcade-score">
 				<span>Score</span>
 				<strong>{score}</strong>
 			</div>
-			<div class="score-box">
+			<div class="arcade-score">
 				<span>Best</span>
-				<strong>{highScore}</strong>
+				<strong>{best}</strong>
 			</div>
 		</div>
 
@@ -302,11 +287,17 @@
 		</div>
 	</div>
 
-	<div class="stage">
-		<canvas bind:this={canvas} width={SIZE} height={SIZE} aria-label="Snake game board"></canvas>
+	<div class="arcade-stage">
+		<canvas
+			class="arcade-canvas"
+			bind:this={canvas}
+			width={SIZE}
+			height={SIZE}
+			aria-label="Snake game board"
+		></canvas>
 
 		{#if status !== 'playing'}
-			<div class="overlay" aria-live="polite">
+			<div class="arcade-overlay" aria-live="polite">
 				{#if status === 'idle'}
 					<strong>Snake</strong>
 					<span>Eat the food. Avoid the walls and yourself.</span>
@@ -320,7 +311,7 @@
 						{#if score > bestAtStart}
 							· New best!
 						{:else}
-							· Best: {highScore}
+							· Best: {best}
 						{/if}
 					</span>
 				{/if}
@@ -328,33 +319,33 @@
 		{/if}
 	</div>
 
-	<div class="arcade-bottom">
-		<p class="hint">Arrow keys or WASD · Space to pause</p>
-		<div class="dpad" role="group" aria-label="Direction controls">
+	<div class="arcade-game-bottom">
+		<p class="arcade-hint">Arrow keys or WASD · Space to pause</p>
+		<div class="arcade-dpad" role="group" aria-label="Direction controls">
 			<button
 				type="button"
-				class="dpad-btn up"
+				class="arcade-dpad-btn up"
 				onclick={() => queueDirection('up')}
 				disabled={status !== 'playing'}
 				aria-label="Move up">↑</button
 			>
 			<button
 				type="button"
-				class="dpad-btn left"
+				class="arcade-dpad-btn left"
 				onclick={() => queueDirection('left')}
 				disabled={status !== 'playing'}
 				aria-label="Move left">←</button
 			>
 			<button
 				type="button"
-				class="dpad-btn down"
+				class="arcade-dpad-btn down"
 				onclick={() => queueDirection('down')}
 				disabled={status !== 'playing'}
 				aria-label="Move down">↓</button
 			>
 			<button
 				type="button"
-				class="dpad-btn right"
+				class="arcade-dpad-btn right"
 				onclick={() => queueDirection('right')}
 				disabled={status !== 'playing'}
 				aria-label="Move right">→</button
@@ -362,203 +353,3 @@
 		</div>
 	</div>
 </div>
-
-<style>
-	.arcade {
-		max-width: 460px;
-		margin: 0 auto;
-		padding: 1rem;
-		border: 1px solid var(--border);
-		border-radius: 12px;
-	}
-
-	.arcade-top {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		flex-wrap: wrap;
-		gap: 0.75rem 1rem;
-		margin-bottom: 0.85rem;
-	}
-
-	.scores {
-		display: flex;
-		gap: 1.25rem;
-	}
-
-	.score-box {
-		display: flex;
-		flex-direction: column;
-		line-height: 1.1;
-	}
-
-	.score-box span {
-		color: var(--muted);
-		font-size: 0.7rem;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-	}
-
-	.score-box strong {
-		font-family: var(--font-mono);
-		font-size: 1.25rem;
-		font-weight: 600;
-	}
-
-	.arcade-actions {
-		display: flex;
-		gap: 0.5rem;
-	}
-
-	.arcade-btn {
-		padding: 0.42rem 0.8rem;
-		border: 1px solid var(--border);
-		border-radius: 6px;
-		background: transparent;
-		color: var(--fg);
-		font: inherit;
-		font-size: 0.875rem;
-		cursor: pointer;
-	}
-
-	.arcade-btn:hover {
-		border-color: var(--muted);
-	}
-
-	.arcade-btn.primary {
-		border-color: var(--fg);
-		background: var(--fg);
-		color: var(--bg);
-	}
-
-	.arcade-btn.primary:hover {
-		border-color: var(--accent);
-		background: var(--accent);
-	}
-
-	.arcade-btn:focus-visible,
-	.dpad-btn:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-
-	.stage {
-		position: relative;
-		aspect-ratio: 1;
-		overflow: hidden;
-		border: 1px solid #2c2a27;
-		border-radius: 10px;
-		background: #10100f;
-	}
-
-	.stage canvas {
-		display: block;
-		width: 100%;
-		height: 100%;
-	}
-
-	.overlay {
-		position: absolute;
-		inset: 0;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 0.4rem;
-		padding: 1.5rem;
-		background: rgba(16, 16, 15, 0.72);
-		color: #f1efe9;
-		font-family: var(--font-mono);
-		text-align: center;
-	}
-
-	.overlay strong {
-		font-size: 1.5rem;
-		letter-spacing: -0.02em;
-	}
-
-	.overlay span {
-		max-width: 22rem;
-		color: #c4bfb6;
-		font-size: 0.85rem;
-	}
-
-	.arcade-bottom {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		margin-top: 0.85rem;
-	}
-
-	.hint {
-		margin: 0;
-		color: var(--muted);
-		font-size: 0.8125rem;
-	}
-
-	.dpad {
-		display: grid;
-		grid-template-columns: repeat(3, 2.3rem);
-		grid-template-rows: repeat(2, 2.3rem);
-		gap: 0.3rem;
-		flex-shrink: 0;
-	}
-
-	.dpad-btn {
-		display: grid;
-		place-items: center;
-		padding: 0;
-		border: 1px solid var(--border);
-		border-radius: 6px;
-		background: transparent;
-		color: var(--fg);
-		font-size: 1rem;
-		cursor: pointer;
-		touch-action: manipulation;
-	}
-
-	.dpad-btn:hover:not(:disabled) {
-		background: var(--code-bg);
-	}
-
-	.dpad-btn:disabled {
-		opacity: 0.35;
-		cursor: default;
-	}
-
-	.dpad-btn.up {
-		grid-column: 2;
-		grid-row: 1;
-	}
-
-	.dpad-btn.left {
-		grid-column: 1;
-		grid-row: 2;
-	}
-
-	.dpad-btn.down {
-		grid-column: 2;
-		grid-row: 2;
-	}
-
-	.dpad-btn.right {
-		grid-column: 3;
-		grid-row: 2;
-	}
-
-	@media (max-width: 480px) {
-		.arcade {
-			padding: 0.8rem;
-		}
-
-		.arcade-bottom {
-			flex-direction: column;
-			align-items: flex-start;
-		}
-
-		.dpad {
-			align-self: center;
-		}
-	}
-</style>

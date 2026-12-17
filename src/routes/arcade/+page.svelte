@@ -1,12 +1,12 @@
 <script lang="ts">
-	import SnakeGame from '../../lib/components/SnakeGame.svelte';
+	import Arcade from '../../lib/components/Arcade.svelte';
 </script>
 
 <header class="page-header">
 	<h1>Arcade</h1>
 	<p class="muted">
-		A small game of Snake. Runs entirely in your browser; your best score is stored locally.
+		Small browser games. Pick one; best scores stay on this device.
 	</p>
 </header>
 
-<SnakeGame />
+<Arcade />

@@ -1011,6 +1011,214 @@ button:focus-visible {
 	border-bottom: 1px solid var(--border);
 }
 
+.arcade-game {
+	max-width: 520px;
+	margin: 0 auto;
+}
+
+.arcade-game-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0.75rem 1rem;
+	margin-bottom: 0.85rem;
+}
+
+.arcade-scores {
+	display: flex;
+	gap: 1.25rem;
+}
+
+.arcade-score {
+	display: flex;
+	flex-direction: column;
+	line-height: 1.1;
+}
+
+.arcade-score span {
+	color: var(--muted);
+	font-size: 0.7rem;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.arcade-score strong {
+	font-family: var(--font-mono);
+	font-size: 1.25rem;
+	font-weight: 600;
+}
+
+.arcade-actions {
+	display: flex;
+	gap: 0.5rem;
+}
+
+.arcade-btn {
+	padding: 0.42rem 0.8rem;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	background: transparent;
+	color: var(--fg);
+	font: inherit;
+	font-size: 0.875rem;
+	cursor: pointer;
+	transition:
+		border-color 0.15s ease,
+		background 0.15s ease;
+}
+
+.arcade-btn:hover {
+	border-color: var(--muted);
+}
+
+.arcade-btn.primary {
+	border-color: var(--fg);
+	background: var(--fg);
+	color: var(--bg);
+}
+
+.arcade-btn.primary:hover {
+	border-color: var(--accent);
+	background: var(--accent);
+}
+
+.arcade-btn:focus-visible,
+.arcade-dpad-btn:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.arcade-stage {
+	position: relative;
+	aspect-ratio: 1;
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	background: #10100f;
+}
+
+.arcade-stage.wide {
+	aspect-ratio: 4 / 3;
+	touch-action: none;
+	user-select: none;
+}
+
+.arcade-canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.arcade-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+	padding: 1.5rem;
+	background: rgba(16, 16, 15, 0.72);
+	color: #f1efe9;
+	font-family: var(--font-mono);
+	text-align: center;
+}
+
+.arcade-overlay strong {
+	font-size: 1.5rem;
+	letter-spacing: -0.02em;
+}
+
+.arcade-overlay span {
+	max-width: 22rem;
+	color: #c4bfb6;
+	font-size: 0.85rem;
+}
+
+.arcade-game-bottom {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-top: 0.85rem;
+	min-height: 2.3rem;
+}
+
+.arcade-hint {
+	margin: 0;
+	color: var(--muted);
+	font-size: 0.8125rem;
+}
+
+.arcade-dpad {
+	display: grid;
+	grid-template-columns: repeat(3, 2.3rem);
+	grid-template-rows: repeat(2, 2.3rem);
+	gap: 0.3rem;
+	flex-shrink: 0;
+}
+
+.arcade-dpad-btn {
+	display: grid;
+	place-items: center;
+	padding: 0;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	background: transparent;
+	color: var(--fg);
+	font-size: 1rem;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.arcade-dpad-btn:hover:not(:disabled) {
+	background: var(--code-bg);
+}
+
+.arcade-dpad-btn:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.arcade-dpad-btn.up {
+	grid-column: 2;
+	grid-row: 1;
+}
+
+.arcade-dpad-btn.left {
+	grid-column: 1;
+	grid-row: 2;
+}
+
+.arcade-dpad-btn.down {
+	grid-column: 2;
+	grid-row: 2;
+}
+
+.arcade-dpad-btn.right {
+	grid-column: 3;
+	grid-row: 2;
+}
+
+@media (max-width: 480px) {
+	.arcade-game-bottom {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.arcade-dpad {
+		align-self: center;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.arcade-btn {
+		transition: none;
+	}
+}
+
 @media (max-width: 1000px) {
 	.screen-body {
 		max-width: calc(var(--content-width) + 2rem);

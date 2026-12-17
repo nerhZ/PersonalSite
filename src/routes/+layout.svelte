@@ -83,7 +83,7 @@
 			case '/terminal':
 				return 'A tiny interactive terminal for lymbery.dev. Type help to get started.';
 			case '/arcade':
-				return 'Play Snake, a small client-side arcade game on lymbery.dev. High scores stay in your browser.';
+				return 'Small browser games on lymbery.dev: Snake, 2048, and Breakout. Best scores stay in your browser.';
 			case '/site':
 				return 'How lymbery.dev is built, deployed, and hosted: SvelteKit static output, nginx, Cloudflare, and an Oracle Cloud VM.';
 			case '/blog':

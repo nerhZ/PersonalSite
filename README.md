@@ -3,8 +3,8 @@
 Source for [lymbery.dev](https://lymbery.dev), a terminal-inspired personal site and blog.
 
 Built with SvelteKit and `adapter-static`: every page is prerendered into plain static files with no
-application server, database, or runtime backend. Interactive extras such as the terminal, Snake
-game, project refresh, and blinking cursors run entirely in the browser.
+application server, database, or runtime backend. Interactive extras such as the terminal, arcade
+games, project refresh, and blinking cursors run entirely in the browser.
 
 ## Features
 
@@ -14,7 +14,8 @@ game, project refresh, and blinking cursors run entirely in the browser.
   public API refresh; pinned projects first, home shows up to 5 total
 - Automatic GitHub "Live site" links via `homepage` / `has_pages`, with the current site repo shown disabled as "Already here"
 - Interactive terminal with command history, tab completion, and synchronized cursor styling
-- Canvas Snake game with a `localStorage` high score
+- Arcade page with Snake, 2048, and Breakout, top game tabs, keyboard and touch controls, and
+  unified `localStorage` best scores
 - Blog powered by mdsvex, kept available behind a feature flag
 - Centralized route titles, canonical URLs, Open Graph/Twitter metadata, social preview image, and icons
 - Standalone terminal-styled 404 page
@@ -48,6 +49,7 @@ src/
   app.css                      global styles
   app.html                     HTML shell
   lib/
+    arcade.ts                  arcade game metadata and shared best-score storage
     format.ts                  date formatting
     posts.ts                   reads post frontmatter via import.meta.glob
     projects.ts                typed access to cached projects + language colours
@@ -56,11 +58,14 @@ src/
     data/projects.json         generated cache of pinned GitHub repos (checked in)
     assets/og-image.svg        source for the 1200x630 social preview image
     components/
+      Arcade.svelte            open arcade page, top tabs, game switching
+      BreakoutGame.svelte      canvas Breakout game
       FormattedDate.svelte
+      Game2048.svelte          grid 2048 game
       PostList.svelte          shared post listing on home and /blog
       ProjectList.svelte       project cards with pinned badges, live refresh, optional limit
+      SnakeGame.svelte         canvas Snake game
       Terminal.svelte          interactive /terminal shell
-      SnakeGame.svelte         canvas Snake game for /arcade
     templates/
       Post.svelte              mdsvex default template (post header and tags)
   routes/
@@ -71,7 +76,7 @@ src/
     projects/
       +page.ts / +page.svelte  pinned projects listing
     terminal/+page.svelte      terminal page
-    arcade/+page.svelte        snake game page
+    arcade/+page.svelte        arcade cabinet page
     site/+page.svelte          architecture/colophon page
     blog/
       +page.ts / +page.svelte  post index (hidden from UI while showBlog is false)
@@ -139,8 +144,13 @@ Extra pages:
   `projects`, `open <target>`, `ls`, `contact`, `date`, `echo`, `clear`, plus history, tab
   completion, and easter eggs. `open <project>` matches pinned repo names by prefix and opens their
   homepage or repo; `open blog` still works while hidden.
-- **`/arcade`** - canvas Snake (`SnakeGame.svelte`) using arrow keys/WASD, Space to pause, on-screen
-  D-pad, and a `localStorage` best score under `lymbery-snake-best`.
+- **`/arcade`** - open terminal-style arcade page (`Arcade.svelte`) with Snake, 2048, and Breakout.
+  Top tabs switch games with a short panel reveal; only the active game is mounted, centered in the
+  open content column at up to `520px` on desktop and full width on mobile. The selected game is
+  reflected in `?game=snake|2048|breakout` (Snake omits the parameter). Best scores share
+  `localStorage` key `lymbery:arcade:v1`, with migration from the older `lymbery-snake-best` key.
+  Snake uses arrows/WASD, Space to pause, and an on-screen D-pad;
+  2048 supports arrows/WASD and swipe; Breakout supports mouse, touch, arrows, and Space to pause.
 - **`/site`** - architecture/colophon page. Build commit/time come from Vite `define` in
   `vite.config.ts` (`__BUILD_COMMIT__` from `git rev-parse --short HEAD`, `__BUILD_TIME__` at build
   time).
@@ -184,7 +194,7 @@ calls `src/lib/projects-client.ts` to fetch
 It refreshes the cached pinned projects with live metadata, appends public non-fork repos missing
 from the cache, explicitly rejects anything with `private: true` or a non-`public` `visibility`,
 excludes the `nerhZ/nerhZ` profile repo, and caches results in `localStorage` under
-`lymbery:github-projects:v2` for 15 minutes. This request goes directly from the visitor's browser
+`lymbery:github-projects:v3` for 15 minutes. This request goes directly from the visitor's browser
 to GitHub, which shares their IP address with GitHub. Failures and rate limits silently keep the
 static cache. The unauthenticated GitHub API allows 60 requests/hour per visitor IP.
 

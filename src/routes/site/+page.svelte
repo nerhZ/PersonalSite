@@ -86,7 +86,7 @@
 	</div>
 	<h2>Small extras</h2>
 	<p>
-		The <a href="/terminal">terminal</a> and <a href="/arcade">Snake game</a> run entirely in your
+		The <a href="/terminal">terminal</a> and <a href="/arcade">arcade games</a> run entirely in your
 		browser. Pinned projects start from a checked-in snapshot generated from GitHub and refresh from
 		GitHub's public API in your browser, which shares your IP address with GitHub; the response is
 		cached locally for 15 minutes. No analytics, cookies, or third-party scripts.

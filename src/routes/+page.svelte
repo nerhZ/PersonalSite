@@ -17,7 +17,7 @@
 			href: '/arcade',
 			command: 'open arcade',
 			title: 'Arcade',
-			description: 'A quick game of Snake. Arrow keys or WASD.'
+			description: 'Small browser games: Snake, 2048, and Breakout.'
 		},
 		{
 			href: '/site',
