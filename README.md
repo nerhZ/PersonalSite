@@ -148,8 +148,9 @@ low-memory machines.
 
 `src/lib/site.ts` holds shared site config:
 
-- `showBlog` - currently `false`. Hides Blog nav, home Writing section, footer RSS link, and blog
-  sitemap entries. `/blog`, `/blog/hello-world`, and `/rss.xml` still build and work by URL.
+- `showBlog` - currently `false`. Hides Blog nav, home Writing section, footer RSS link, terminal
+  commands/completions, and blog sitemap entries. `/blog`, `/blog/hello-world`, and `/rss.xml` still
+  build and work by URL.
 - `email` - home page email contact button and terminal `contact` output.
 - `github` / `linkedin` - footer links and terminal `contact` output.
 
@@ -157,10 +158,13 @@ Extra pages:
 
 - **`/terminal`** - client-side command shell (`Terminal.svelte`). Commands: `help`, `whoami`,
   `projects`, `open <target>`, `cd [path]`, `ls`, `contact`, `date`, `echo`, `clear`, plus history
-  persisted in `sessionStorage` (`lymbery:terminal-history:v1`), tab completion, clickable URLs in
-  output, a touch "tap to type" hint, and easter eggs. `open <project>` matches pinned repo names
-  by prefix and opens their homepage or repo; `open blog` still works while hidden. `cd ~` (or
-  `cd`) returns home, and `cd <page>` navigates to a site route.
+  persisted in `sessionStorage` (`lymbery:terminal-history:v1`), fish-style Tab completion for
+  commands and `open`/`cd` targets (the pager below the prompt highlights matches; Tab/Shift+Tab
+  cycles, Enter runs, and Escape dismisses or moves focus to navigation), clickable URLs in output,
+  a touch "tap to type" hint, and easter eggs. `open <project>` matches pinned repo names by prefix
+  and opens their homepage or repo. `cd ~` (or `cd`) returns home, and `cd <page>` navigates to a
+  site route. Blog is omitted from `ls`, `open`/`cd` targets, and completions while `showBlog` is
+  false.
 - **`/arcade`** - open terminal-style arcade page (`Arcade.svelte`) with Snake, 2048, and Breakout.
   Top tabs switch games with a short panel reveal; only the active game is mounted, centered in the
   open content column at up to `520px` on desktop and full width on mobile. The selected game is

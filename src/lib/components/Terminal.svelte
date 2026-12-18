@@ -6,6 +6,13 @@
 
 	type Line = { kind: 'command' | 'output' | 'error'; text: string };
 	type Segment = { text: string; href?: string };
+	type CompletionMenu = {
+		matches: string[];
+		index: number;
+		baseInput: string;
+		prefix: string;
+		suffix: string;
+	};
 
 	const projects = getProjects();
 	const commandNames = [
@@ -19,6 +26,54 @@
 		'date',
 		'echo',
 		'clear'
+	];
+	const cdDestinations: Record<string, string> = {
+		'~': '/',
+		'/': '/',
+		'..': '/',
+		home: '/',
+		projects: '/projects',
+		project: '/projects',
+		terminal: '/terminal',
+		arcade: '/arcade',
+		site: '/site',
+		stack: '/site',
+		'this-site': '/site',
+		...(site.showBlog ? { blog: '/blog' } : {})
+	};
+	const routeTargets: Record<string, string> = {
+		projects: '/projects',
+		project: '/projects',
+		terminal: '/terminal',
+		arcade: '/arcade',
+		snake: '/arcade',
+		'2048': '/arcade?game=2048',
+		breakout: '/arcade?game=breakout',
+		site: '/site',
+		stack: '/site',
+		'this-site': '/site',
+		...(site.showBlog ? { blog: '/blog' } : {})
+	};
+	const cdCompletionTargets = [
+		'home',
+		'projects',
+		'terminal',
+		'arcade',
+		'site',
+		...(site.showBlog ? ['blog'] : [])
+	];
+	const openCompletionTargets = [
+		'projects',
+		'terminal',
+		'arcade',
+		'snake',
+		'2048',
+		'breakout',
+		'site',
+		'github',
+		'linkedin',
+		...(site.showBlog ? ['blog'] : []),
+		...projects.map((project) => project.name)
 	];
 	const prompt = 'visitor@lymbery.dev:~$';
 	const HISTORY_KEY = 'lymbery:terminal-history:v1';
@@ -40,6 +95,7 @@
 	let inputScrollLeft = $state(0);
 	let isTouch = $state(false);
 	let inputFocused = $state(false);
+	let completionMenu = $state<CompletionMenu | null>(null);
 	let history: string[] = [];
 	let historyIndex = -1;
 
@@ -102,9 +158,51 @@
 		inputScrollLeft = inputEl.scrollLeft;
 	}
 
+	function handleInput() {
+		completionMenu = null;
+		syncSelection();
+	}
+
 	function setInput(value: string) {
 		input = value;
 		selectionStart = value.length;
+	}
+
+	function completionValue(menu: CompletionMenu, index: number): string {
+		return `${menu.prefix}${menu.matches[index] ?? ''}${menu.suffix}`;
+	}
+
+	function openCompletionMenu(matches: string[], prefix: string, suffix: string) {
+		if (matches.length === 0) {
+			completionMenu = null;
+			return;
+		}
+		if (matches.length === 1) {
+			completionMenu = null;
+			setInput(`${prefix}${matches[0]}${suffix}`);
+			return;
+		}
+
+		const menu: CompletionMenu = {
+			matches,
+			index: 0,
+			baseInput: input,
+			prefix,
+			suffix
+		};
+		completionMenu = menu;
+		setInput(completionValue(menu, 0));
+		void tick().then(() => {
+			if (outputEl) outputEl.scrollTop = outputEl.scrollHeight;
+		});
+	}
+
+	function cycleCompletion(direction: number) {
+		const menu = completionMenu;
+		if (!menu) return;
+		const index = (menu.index + direction + menu.matches.length) % menu.matches.length;
+		completionMenu = { ...menu, index };
+		setInput(completionValue(menu, index));
 	}
 
 	$effect(() => {
@@ -164,24 +262,9 @@
 			return;
 		}
 
-		const routes: Record<string, string> = {
-			projects: '/projects',
-			project: '/projects',
-			terminal: '/terminal',
-			arcade: '/arcade',
-			snake: '/arcade',
-			'2048': '/arcade?game=2048',
-			breakout: '/arcade?game=breakout',
-			site: '/site',
-			stack: '/site',
-			'this-site': '/site',
-			blog: '/blog'
-		};
-
-		const route = routes[target];
+		const route = routeTargets[target];
 		if (route) {
-			const suffix = target === 'blog' && !site.showBlog ? ' (hidden for now)' : '';
-			append({ kind: 'output', text: `Opening ${route}${suffix}...` });
+			append({ kind: 'output', text: `Opening ${route}...` });
 			await goto(route);
 			return;
 		}
@@ -289,27 +372,12 @@
 
 			case 'cd': {
 				const target = (args[0] ?? '~').toLowerCase();
-				const destinations: Record<string, string> = {
-					'~': '/',
-					'/': '/',
-					'..': '/',
-					home: '/',
-					projects: '/projects',
-					project: '/projects',
-					terminal: '/terminal',
-					arcade: '/arcade',
-					site: '/site',
-					stack: '/site',
-					'this-site': '/site',
-					blog: '/blog'
-				};
-				const destination = destinations[target];
+				const destination = cdDestinations[target];
 				if (!destination) {
 					append({ kind: 'error', text: `cd: no such directory: ${args[0]}` });
 					return;
 				}
-				const suffix = target === 'blog' && !site.showBlog ? ' (hidden for now)' : '';
-				append({ kind: 'output', text: `Changing directory to ${destination}${suffix}...` });
+				append({ kind: 'output', text: `Changing directory to ${destination}...` });
 				await goto(destination);
 				return;
 			}
@@ -363,6 +431,7 @@
 	function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
 		const raw = input;
+		completionMenu = null;
 		setInput('');
 		historyIndex = -1;
 		if (raw.trim()) {
@@ -372,54 +441,85 @@
 		void executeCommand(raw);
 	}
 
-	function completeInput(): boolean {
+	function completeInput() {
 		const value = input.trimStart();
 		const hasTrailingSpace = /\s$/.test(value);
 		const tokens = value.split(/\s+/);
 
 		if (tokens.length <= 1 && !hasTrailingSpace) {
 			const fragment = (tokens[0] ?? '').toLowerCase();
-			if (!fragment) return false;
 			const matches = commandNames.filter((name) => name.startsWith(fragment));
-			if (matches.length === 0) return false;
+			if (matches.length === 0) {
+				completionMenu = null;
+				return;
+			}
 			if (matches.length === 1) {
+				completionMenu = null;
 				setInput(`${matches[0]} `);
 			} else {
-				void append({ kind: 'output', text: matches.join('   ') });
+				openCompletionMenu(matches, '', ' ');
 			}
-			return true;
+			return;
 		}
 
-		if (tokens[0].toLowerCase() === 'open' && tokens.length <= 2) {
+		const command = tokens[0].toLowerCase();
+		if ((command === 'open' || command === 'cd') && tokens.length <= 2) {
 			const fragment = hasTrailingSpace ? '' : (tokens[1] ?? '').toLowerCase();
-			const targets = [
-				'projects',
-				'terminal',
-				'arcade',
-				'snake',
-				'2048',
-				'breakout',
-				'site',
-				'github',
-				'linkedin',
-				'blog',
-				...projects.map((project) => project.name)
-			];
+			const targets = command === 'open' ? openCompletionTargets : cdCompletionTargets;
 			const matches = targets.filter((target) => target.toLowerCase().startsWith(fragment));
-			if (matches.length === 0) return false;
-			if (matches.length === 1) {
-				setInput(`open ${matches[0]}`);
-			} else {
-				void append({ kind: 'output', text: matches.join('   ') });
+			if (matches.length === 0) {
+				completionMenu = null;
+				return;
 			}
-			return true;
+			openCompletionMenu(matches, `${command} `, '');
+			return;
 		}
 
-		return false;
+		completionMenu = null;
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
 		requestAnimationFrame(syncSelection);
+
+		const menu = completionMenu;
+		if (menu) {
+			if (event.key === 'Tab') {
+				event.preventDefault();
+				cycleCompletion(event.shiftKey ? -1 : 1);
+				return;
+			}
+
+			if (event.key === 'Escape') {
+				event.preventDefault();
+				completionMenu = null;
+				setInput(menu.baseInput);
+				return;
+			}
+
+			if (event.key === 'Backspace' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+				event.preventDefault();
+				completionMenu = null;
+				setInput(menu.baseInput.slice(0, -1));
+				return;
+			}
+
+			if (
+				event.key.length === 1 &&
+				!event.ctrlKey &&
+				!event.metaKey &&
+				!event.altKey &&
+				!event.isComposing
+			) {
+				event.preventDefault();
+				completionMenu = null;
+				setInput(`${menu.baseInput}${event.key}`);
+				return;
+			}
+
+			if (!['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) {
+				completionMenu = null;
+			}
+		}
 
 		if (event.key === 'ArrowUp') {
 			if (!history.length) return;
@@ -443,9 +543,19 @@
 			return;
 		}
 
+		if (event.key === 'Escape') {
+			const next = document.querySelector<HTMLElement>('.terminal-nav a, .terminal-meta a');
+			if (next) {
+				event.preventDefault();
+				next.focus();
+			}
+			return;
+		}
+
 		if (event.key === 'Tab') {
 			if (event.shiftKey) return;
-			if (completeInput()) event.preventDefault();
+			event.preventDefault();
+			completeInput();
 		}
 	}
 </script>
@@ -483,7 +593,7 @@
 					bind:value={input}
 					bind:this={inputEl}
 					onkeydown={handleKeydown}
-					oninput={syncSelection}
+					oninput={handleInput}
 					onkeyup={syncSelection}
 					onclick={syncSelection}
 					onselect={syncSelection}
@@ -491,8 +601,12 @@
 						inputFocused = true;
 						syncSelection();
 					}}
-					onblur={() => (inputFocused = false)}
+					onblur={() => {
+						inputFocused = false;
+						completionMenu = null;
+					}}
 					onscroll={syncSelection}
+					aria-autocomplete="list"
 					autocomplete="off"
 					autocapitalize="off"
 					autocorrect="off"
@@ -500,6 +614,20 @@
 				/>
 			</span>
 		</form>
+		{#if completionMenu}
+			<div class="terminal-suggestions" aria-hidden="true">
+				{#each completionMenu.matches as match, index (match)}
+					<span class="terminal-suggestion" class:active={index === completionMenu.index}
+						>{match}</span
+					>
+				{/each}
+			</div>
+			<span class="sr-only" aria-live="polite">
+				{completionMenu.matches[completionMenu.index]} selected,
+				{completionMenu.index + 1} of {completionMenu.matches.length}. Use Tab or Shift+Tab to
+				cycle, Enter to run, Escape to dismiss.
+			</span>
+		{/if}
 		{#if isTouch && !inputFocused}
 			<button type="button" class="terminal-touch-hint" onclick={focusInput}>tap to type</button>
 		{/if}
@@ -567,6 +695,28 @@
 		align-items: center;
 		gap: 0.5rem;
 		margin-top: 0.1rem;
+	}
+
+	.terminal-suggestions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.1rem 0.35rem;
+		margin-top: 0.15rem;
+		padding-left: 0.45rem;
+		border-left: 2px solid var(--border);
+		color: var(--term-muted);
+		font-size: 0.78rem;
+		line-height: 1.45;
+	}
+
+	.terminal-suggestion {
+		padding: 0 0.3rem;
+		border-radius: 4px;
+	}
+
+	.terminal-suggestion.active {
+		background: rgba(151, 219, 174, 0.14);
+		color: var(--term-green);
 	}
 
 	.terminal-input-wrap {
