@@ -20,7 +20,7 @@ games, project refresh, and blinking cursors run entirely in the browser.
 - Automatic GitHub "Live site" links via `homepage` / `has_pages`, with the current site repo shown
   disabled as "Live site · already here"
 - "Download latest" links to the latest GitHub release for pinned projects with a release, showing
-  the release tag inline
+  the release tag inline and tagging `0.x` or prerelease versions as beta
 - Interactive terminal with command history persisted in `sessionStorage`, tab completion,
   clickable URLs, a `cd` command, a touch "tap to type" hint, click-anywhere input focus outside
   navigation, footer, top bar, and controls, and synchronized cursor styling
@@ -206,8 +206,9 @@ bun run sync:projects
 1. fetches the public GitHub profile page and extracts pinned repository names;
 2. calls the GitHub REST API for each repo (description, language, topics, homepage, pushed date,
    stars, `has_pages`);
-3. calls `/repos/nerhZ/<repo>/releases/latest` for each repo and stores `latestRelease` (`tag` and
-   release page `url`) or `null` when there is no latest release;
+3. calls `/repos/nerhZ/<repo>/releases?per_page=10` for each repo and stores `latestRelease`
+   (`tag`, release page `url`, and `beta`) for the newest non-draft release, including
+   prereleases, or `null` when there are no releases;
 4. writes `src/lib/data/projects.json`, sorted by `pushedAt` descending, which is committed and
    imported at build time, with `"pinned": true` on each cached entry.
 
@@ -251,9 +252,10 @@ site.
 
 Latest release links: a card with cached `latestRelease` metadata gets `Download latest <tag> ↗`
 next to `Live site` and before `Source ↗`, linking to the GitHub release page with the release tag
-shown inline and in its accessible label. Release metadata is refreshed by `bun run sync:projects`;
-GitHub's `releases/latest` endpoint excludes drafts and prereleases. Non-pinned repos fetched live
-in the browser have no cached release metadata, so they do not show the link.
+shown inline and in its accessible label. Releases with a `0.x` major version or GitHub's
+prerelease flag are also tagged `beta`. Release metadata is refreshed by `bun run sync:projects`,
+which includes prereleases but skips drafts. Non-pinned repos fetched live in the browser have no
+cached release metadata, so they do not show the link.
 
 ## Writing a post
 

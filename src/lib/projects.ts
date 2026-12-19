@@ -3,6 +3,13 @@ import data from './data/projects.json';
 export interface LatestRelease {
 	tag: string;
 	url: string;
+	beta: boolean;
+}
+
+export function isBetaReleaseTag(tag: string): boolean {
+	const major = /^v?(\d+)(?:\.|$)/i.exec(tag.trim())?.[1];
+	if (major === '0') return true;
+	return /(?:^|[-._])(alpha|beta|pre|preview|rc)\d*/i.test(tag);
 }
 
 export interface Project {
@@ -55,7 +62,11 @@ function normalizeLatestRelease(value: unknown): LatestRelease | null {
 	if (typeof raw.tag !== 'string' || raw.tag.trim() === '') return null;
 	const url = safeUrl(raw.url);
 	if (!url) return null;
-	return { tag: raw.tag.trim(), url };
+	return {
+		tag: raw.tag.trim(),
+		url,
+		beta: typeof raw.beta === 'boolean' ? raw.beta : isBetaReleaseTag(raw.tag.trim())
+	};
 }
 
 export function normalizeProject(value: unknown): Project | null {

@@ -1,17 +1,21 @@
 {
-	"syncedAt": "2026-12-19T02:13:05.678Z",
+	"syncedAt": "2026-12-19T11:28:57.409Z",
 	"projects": [
 		{
 			"name": "Runecall",
-			"description": "A fast, keyboard-first command bar and launcher for Windows, built in Rust with Rune. Launch apps, switch windows, search clipboard history, and run custom commands from one hotkey.",
+			"description": "A fast, keyboard-first Windows launcher and everyday utility belt, built in Rust with Rune. Launch apps, switch windows, search clipboard history, run custom commands, and get instant answers for math, weather, and currency - all from one hotkey.",
 			"url": "https://github.com/nerhZ/Runecall",
 			"homepage": null,
 			"language": "Rust",
 			"topics": [],
 			"stars": 0,
-			"pushedAt": "2026-12-19T02:08:57Z",
+			"pushedAt": "2026-12-19T02:59:08Z",
 			"pinned": true,
-			"latestRelease": null
+			"latestRelease": {
+				"tag": "v0.3.1",
+				"url": "https://github.com/nerhZ/Runecall/releases/tag/v0.3.1",
+				"beta": true
+			}
 		},
 		{
 			"name": "WindowsAudioSwitcher",
@@ -32,7 +36,8 @@
 			"pinned": true,
 			"latestRelease": {
 				"tag": "v2.6.0",
-				"url": "https://github.com/nerhZ/WindowsAudioSwitcher/releases/tag/v2.6.0"
+				"url": "https://github.com/nerhZ/WindowsAudioSwitcher/releases/tag/v2.6.0",
+				"beta": false
 			}
 		},
 		{

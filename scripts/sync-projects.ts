@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isBetaReleaseTag } from '../src/lib/projects';
 
 const USERNAME = 'nerhZ';
 const OUTPUT = fileURLToPath(new URL('../src/lib/data/projects.json', import.meta.url));
@@ -70,7 +71,7 @@ interface Project {
 	stars: number;
 	pushedAt: string;
 	pinned: boolean;
-	latestRelease: { tag: string; url: string } | null;
+	latestRelease: { tag: string; url: string; beta: boolean } | null;
 }
 
 async function getPinnedRepoNames(): Promise<string[]> {
@@ -106,7 +107,7 @@ async function getPinnedRepoNames(): Promise<string[]> {
 
 async function getLatestRelease(name: string): Promise<Project['latestRelease']> {
 	const response = await fetch(
-		`https://api.github.com/repos/${USERNAME}/${name}/releases/latest`,
+		`https://api.github.com/repos/${USERNAME}/${name}/releases?per_page=10`,
 		{ headers: apiHeaders }
 	);
 
@@ -114,12 +115,16 @@ async function getLatestRelease(name: string): Promise<Project['latestRelease']>
 	if (!response.ok) {
 		const body = await response.text();
 		throw new Error(
-			`GitHub release API failed for ${name} (${response.status}): ${body.slice(0, 200)}`
+			`GitHub releases API failed for ${name} (${response.status}): ${body.slice(0, 200)}`
 		);
 	}
 
-	const release = (await response.json()) as GitHubRelease;
-	if (release.draft || release.prerelease) return null;
+	const releases = (await response.json()) as GitHubRelease[];
+	if (!Array.isArray(releases)) {
+		throw new Error(`Invalid releases response for ${name}`);
+	}
+	const release = releases.find((item) => !item.draft);
+	if (!release) return null;
 
 	const tag = typeof release.tag_name === 'string' ? release.tag_name.trim() : '';
 	if (!tag) {
@@ -131,7 +136,7 @@ async function getLatestRelease(name: string): Promise<Project['latestRelease']>
 		throw new Error(`Invalid latest release URL for ${name}: ${release.html_url}`);
 	}
 
-	return { tag, url };
+	return { tag, url, beta: release.prerelease === true || isBetaReleaseTag(tag) };
 }
 
 async function getRepo(name: string): Promise<Project> {

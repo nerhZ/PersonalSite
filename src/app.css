@@ -968,6 +968,15 @@ html.modal-open .page-header h1::after {
 	font-weight: 400;
 }
 
+.project-release-beta {
+	color: var(--accent);
+	font-family: var(--font-mono);
+	font-size: 0.62rem;
+	font-weight: 500;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
 .project-link-disabled {
 	color: #7a766f;
 	font-weight: 500;

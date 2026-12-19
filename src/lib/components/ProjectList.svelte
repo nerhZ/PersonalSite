@@ -312,10 +312,14 @@
 								href={project.latestRelease.url}
 								target="_blank"
 								rel="noopener noreferrer"
-								title={`Latest release: ${project.latestRelease.tag}`}
-								aria-label={`Download latest release ${project.latestRelease.tag}`}
+								title={`Latest release: ${project.latestRelease.tag}${project.latestRelease.beta ? ' (beta)' : ''}`}
+								aria-label={`Download latest release ${project.latestRelease.tag}${project.latestRelease.beta ? ' (beta)' : ''}`}
 								>Download latest
-								<span class="project-release-tag">{project.latestRelease.tag}</span> ↗</a
+								<span class="project-release-tag">{project.latestRelease.tag}</span>
+								{#if project.latestRelease.beta}
+									<span class="project-release-beta">beta</span>
+								{/if}
+								↗</a
 							>
 						{/if}
 						<a href={project.url} target="_blank" rel="noopener noreferrer">Source ↗</a>
