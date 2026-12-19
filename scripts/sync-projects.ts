@@ -174,6 +174,7 @@ async function getRepo(name: string): Promise<Project> {
 async function main() {
 	const names = await getPinnedRepoNames();
 	const projects = await Promise.all(names.map(getRepo));
+	projects.sort((a, b) => Date.parse(b.pushedAt) - Date.parse(a.pushedAt));
 
 	await mkdir(dirname(OUTPUT), { recursive: true });
 	await writeFile(

@@ -208,8 +208,8 @@ bun run sync:projects
    stars, `has_pages`);
 3. calls `/repos/nerhZ/<repo>/releases/latest` for each repo and stores `latestRelease` (`tag` and
    release page `url`) or `null` when there is no latest release;
-4. writes `src/lib/data/projects.json`, which is committed and imported at build time, with
-   `"pinned": true` on each cached entry.
+4. writes `src/lib/data/projects.json`, sorted by `pushedAt` descending, which is committed and
+   imported at build time, with `"pinned": true` on each cached entry.
 
 The build reads only the cached JSON, so it works offline and is not rate-limited. Run
 `bun run sync:projects` and commit the updated JSON when pinned repos or metadata should refresh.
