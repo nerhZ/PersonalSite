@@ -94,6 +94,14 @@ export function normalizeProject(value: unknown): Project | null {
 	};
 }
 
+export function projectSlug(name: string): string {
+	return name
+		.trim()
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-+|-+$/g, '');
+}
+
 export function sortProjectsByUpdated(projects: Project[]): Project[] {
 	return [...projects].sort((a, b) => Date.parse(b.pushedAt) - Date.parse(a.pushedAt));
 }

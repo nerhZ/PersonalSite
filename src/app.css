@@ -1246,6 +1246,15 @@ html.modal-open .page-header h1::after {
 	border-radius: 6px;
 }
 
+.readme-prose p[align='center'] {
+	text-align: center;
+}
+
+.readme-prose p[align='center'] img {
+	display: inline-block;
+	vertical-align: top;
+}
+
 .prose hr {
 	border: 0;
 	border-top: 1px solid var(--border);
@@ -1280,14 +1289,25 @@ html.modal-open .page-header h1::after {
 .prose table {
 	width: 100%;
 	border-collapse: collapse;
+	border: 1px solid #3a3733;
 	font-size: 0.9375rem;
 }
 
 .prose th,
 .prose td {
+	padding: 0.55rem 0.8rem;
+	border: 1px solid #3a3733;
 	text-align: left;
-	padding: 0.5rem 0.75rem;
-	border-bottom: 1px solid var(--border);
+	vertical-align: top;
+}
+
+.prose th {
+	background: var(--code-bg);
+	font-weight: 600;
+}
+
+.prose tr:nth-child(even) td {
+	background: rgba(255, 255, 255, 0.025);
 }
 
 .arcade-game {

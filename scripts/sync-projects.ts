@@ -1,10 +1,15 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { dirname, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isBetaReleaseTag } from '../src/lib/projects';
+import { isBetaReleaseTag, projectSlug } from '../src/lib/projects';
+import { site } from '../src/lib/site';
 
 const USERNAME = 'nerhZ';
 const OUTPUT = fileURLToPath(new URL('../src/lib/data/projects.json', import.meta.url));
+const READMES_DIR = fileURLToPath(new URL('../src/lib/data/readmes', import.meta.url));
+const READMES_TMP_DIR = fileURLToPath(new URL('../src/lib/data/readmes.tmp', import.meta.url));
+const READMES_MANIFEST = fileURLToPath(new URL('../src/lib/data/readmes.json', import.meta.url));
+const LOCAL_README = fileURLToPath(new URL('../README.md', import.meta.url));
 const TOKEN = process.env.GITHUB_TOKEN;
 
 const apiHeaders: Record<string, string> = {
@@ -17,6 +22,7 @@ if (TOKEN) {
 }
 
 interface GitHubRepo {
+	name: string;
 	html_url: string;
 	description: string | null;
 	homepage: string | null;
@@ -27,6 +33,8 @@ interface GitHubRepo {
 	has_pages?: boolean;
 	private?: boolean;
 	visibility?: string | null;
+	fork?: boolean;
+	default_branch?: string;
 }
 
 interface GitHubRelease {
@@ -105,6 +113,10 @@ async function getPinnedRepoNames(): Promise<string[]> {
 	return names;
 }
 
+interface ReadmeProject extends Project {
+	slug: string;
+}
+
 async function getLatestRelease(name: string): Promise<Project['latestRelease']> {
 	const response = await fetch(
 		`https://api.github.com/repos/${USERNAME}/${name}/releases?per_page=10`,
@@ -139,6 +151,31 @@ async function getLatestRelease(name: string): Promise<Project['latestRelease']>
 	return { tag, url, beta: release.prerelease === true || isBetaReleaseTag(tag) };
 }
 
+function buildProject(
+	name: string,
+	repo: GitHubRepo,
+	pinned: boolean,
+	latestRelease: Project['latestRelease']
+): Project {
+	const url = safeUrl(repo.html_url);
+	if (!url) {
+		throw new Error(`Invalid repository URL for ${name}: ${repo.html_url}`);
+	}
+
+	return {
+		name,
+		description: repo.description,
+		url,
+		homepage: safeUrl(repo.homepage) ?? (repo.has_pages ? pagesUrl(name) : null),
+		language: repo.language,
+		topics: repo.topics ?? [],
+		stars: repo.stargazers_count,
+		pushedAt: repo.pushed_at,
+		pinned,
+		latestRelease
+	};
+}
+
 async function getRepo(name: string): Promise<Project> {
 	const response = await fetch(`https://api.github.com/repos/${USERNAME}/${name}`, {
 		headers: apiHeaders
@@ -155,40 +192,274 @@ async function getRepo(name: string): Promise<Project> {
 		throw new Error(`Refusing to include non-public repository: ${name}`);
 	}
 
-	const url = safeUrl(repo.html_url);
-	if (!url) {
-		throw new Error(`Invalid repository URL for ${name}: ${repo.html_url}`);
-	}
-
 	const latestRelease = await getLatestRelease(name);
+	return buildProject(name, repo, true, latestRelease);
+}
 
-	return {
-		name,
-		description: repo.description,
-		url,
-		homepage: safeUrl(repo.homepage) ?? (repo.has_pages ? pagesUrl(name) : null),
-		language: repo.language,
-		topics: repo.topics ?? [],
-		stars: repo.stargazers_count,
-		pushedAt: repo.pushed_at,
-		pinned: true,
-		latestRelease
+async function getPublicRepos(): Promise<GitHubRepo[]> {
+	const response = await fetch(
+		`https://api.github.com/users/${USERNAME}/repos?per_page=100&sort=pushed&direction=desc`,
+		{ headers: apiHeaders }
+	);
+	if (!response.ok) {
+		const body = await response.text();
+		throw new Error(`GitHub repos API failed (${response.status}): ${body.slice(0, 200)}`);
+	}
+	const data = (await response.json()) as GitHubRepo[];
+	if (!Array.isArray(data)) {
+		throw new Error('Unexpected GitHub repos API response');
+	}
+	return data.filter((repo) => {
+		if (!repo || typeof repo.name !== 'string' || repo.fork) return false;
+		const isPublic =
+			repo.visibility === 'public' || (repo.visibility === undefined && repo.private === false);
+		return isPublic && repo.name.toLowerCase() !== USERNAME.toLowerCase();
+	});
+}
+
+async function getReadme(name: string): Promise<string | null> {
+	const response = await fetch(
+		`https://api.github.com/repos/${USERNAME}/${encodeURIComponent(name)}/readme`,
+		{ headers: { ...apiHeaders, Accept: 'application/vnd.github.raw+json' } }
+	);
+	if (response.status === 404) return null;
+	if (!response.ok) {
+		const body = await response.text();
+		throw new Error(`GitHub README API failed for ${name} (${response.status}): ${body.slice(0, 200)}`);
+	}
+	return response.text();
+}
+
+function rewriteRelativeUrl(
+	raw: string,
+	repo: string,
+	branch: string,
+	kind: 'image' | 'link'
+): string {
+	const trimmed = raw.trim();
+	if (/^(?:javascript|vbscript):/i.test(trimmed)) return '#';
+	if (
+		!trimmed ||
+		trimmed.startsWith('#') ||
+		/^[a-z][a-z0-9+.-]*:/i.test(trimmed) ||
+		trimmed.startsWith('//')
+	) {
+		return raw;
+	}
+	const match = /^([^?#]*)([?#].*)?$/.exec(trimmed);
+	const pathPart = match?.[1] ?? '';
+	const suffix = match?.[2] ?? '';
+	if (!pathPart) return raw;
+	const clean = posix
+		.normalize(pathPart)
+		.replace(/^(\.\.\/)+/, '')
+		.replace(/^\/+/, '');
+	if (!clean || clean === '.') return raw;
+	const encodedPath = clean
+		.split('/')
+		.filter(Boolean)
+		.map(encodeURIComponent)
+		.join('/');
+	const repoPath = `${USERNAME}/${repo}/${encodeURIComponent(branch)}/${encodedPath}`;
+	return kind === 'image'
+		? `https://raw.githubusercontent.com/${repoPath}${suffix}`
+		: `https://github.com/${USERNAME}/${repo}/blob/${encodeURIComponent(branch)}/${encodedPath}${suffix}`;
+}
+
+function sanitizeHtml(segment: string): string {
+	return segment
+		.replace(/<(script|style|iframe|object|applet)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
+		.replace(/<\/?(?:script|style|iframe|object|embed|applet)\b[^>]*\/?>/gi, '')
+		.replace(/<[^>]+>/g, (tag) =>
+			tag
+				.replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+				.replace(
+					/\s+(?:href|src|xlink:href)\s*=\s*(["'])\s*(?:javascript|vbscript):[\s\S]*?\1/gi,
+					''
+				)
+				.replace(/\s+(?:href|src|xlink:href)\s*=\s*(?:javascript|vbscript):[^\s>]*/gi, '')
+		);
+}
+
+function rewriteMarkdownLinks(line: string, repo: string, branch: string): string {
+	let next = line.replace(
+		/(!?\[[^\]]*\]\()\s*(?:javascript|vbscript):(?:[^()\s]|\([^()]*\))*\)/gi,
+		'$1#)'
+	);
+	next = next.replace(
+		/(!?\[[^\]]*\]\()([^)\s]+)((?:\s+["'][^"']*["'])?\))/g,
+		(match, prefix: string, url: string, suffix: string) =>
+			`${prefix}${rewriteRelativeUrl(
+				url,
+				repo,
+				branch,
+				prefix.startsWith('!') ? 'image' : 'link'
+			)}${suffix}`
+	);
+	next = next.replace(
+		/(<img\b[^>]*?\bsrc=["'])([^"']+)(["'])/gi,
+		(match, prefix: string, url: string, suffix: string) =>
+			`${prefix}${rewriteRelativeUrl(url, repo, branch, 'image')}${suffix}`
+	);
+	next = next.replace(
+		/(<a\b[^>]*?\bhref=["'])([^"']+)(["'])/gi,
+		(match, prefix: string, url: string, suffix: string) =>
+			`${prefix}${rewriteRelativeUrl(url, repo, branch, 'link')}${suffix}`
+	);
+	return next;
+}
+
+function transformOutsideInlineCode(text: string, transform: (chunk: string) => string): string {
+	let result = '';
+	let index = 0;
+	while (index < text.length) {
+		const open = text.indexOf('`', index);
+		if (open === -1) {
+			result += transform(text.slice(index));
+			break;
+		}
+		let run = 1;
+		while (text[open + run] === '`') run++;
+		const marker = '`'.repeat(run);
+		let close = -1;
+		let search = open + run;
+		while (search < text.length) {
+			const found = text.indexOf(marker, search);
+			if (found === -1) break;
+			if (text[found - 1] !== '`' && text[found + run] !== '`') {
+				close = found;
+				break;
+			}
+			search = found + 1;
+		}
+		if (close === -1) {
+			result += transform(text.slice(index, open + 1));
+			index = open + 1;
+		} else {
+			result += transform(text.slice(index, open));
+			result += text.slice(open, close + run);
+			index = close + run;
+		}
+	}
+	return result;
+}
+
+function prepareReadme(markdown: string, repo: string, branch: string): string {
+	let text = markdown.replace(/\r\n/g, '\n').replace(/\u2014/g, '-');
+	text = text.replace(/^\s*#\s+[^\n]+\n+/, '');
+
+	const lines = text.split('\n');
+	const out: string[] = [];
+	let inFence = false;
+	let fenceChar = '';
+	let segment: string[] = [];
+
+	const flushSegment = () => {
+		if (segment.length === 0) return;
+		const transformed = transformOutsideInlineCode(segment.join('\n'), (chunk) => {
+			const sanitized = sanitizeHtml(chunk);
+			return sanitized
+				.split('\n')
+				.map((line) => rewriteMarkdownLinks(line, repo, branch))
+				.join('\n');
+		});
+		for (const line of transformed.split('\n')) {
+			out.push(line);
+		}
+		segment = [];
 	};
+
+	for (const line of lines) {
+		const fence = /^\s*(```+|~~~+)/.exec(line);
+		if (fence) {
+			flushSegment();
+			const char = fence[1][0];
+			if (!inFence) {
+				inFence = true;
+				fenceChar = char;
+			} else if (char === fenceChar) {
+				inFence = false;
+				fenceChar = '';
+			}
+			out.push(line);
+			continue;
+		}
+		if (inFence) {
+			out.push(line);
+			continue;
+		}
+		segment.push(line);
+	}
+	flushSegment();
+
+	return `${out.join('\n').trim()}\n`;
+}
+
+async function writeFileAtomic(path: string, contents: string) {
+	await mkdir(dirname(path), { recursive: true });
+	const temp = `${path}.tmp`;
+	await writeFile(temp, contents);
+	await rename(temp, path);
 }
 
 async function main() {
+	const syncedAt = new Date().toISOString();
 	const names = await getPinnedRepoNames();
 	const projects = await Promise.all(names.map(getRepo));
 	projects.sort((a, b) => Date.parse(b.pushedAt) - Date.parse(a.pushedAt));
 
-	await mkdir(dirname(OUTPUT), { recursive: true });
-	await writeFile(
-		OUTPUT,
-		`${JSON.stringify({ syncedAt: new Date().toISOString(), projects }, null, '\t')}\n`
+	const publicRepos = await getPublicRepos();
+	const pinnedByLower = new Map(projects.map((project) => [project.name.toLowerCase(), project]));
+	const preparedReadmes: { slug: string; markdown: string; project: ReadmeProject }[] = [];
+
+	for (const repo of publicRepos) {
+		const rawReadme =
+			repo.name.toLowerCase() === site.repositoryName.toLowerCase()
+				? await readFile(LOCAL_README, 'utf8')
+				: await getReadme(repo.name);
+		if (rawReadme === null) continue;
+		const branch = repo.default_branch ?? 'main';
+		const pinned = pinnedByLower.get(repo.name.toLowerCase());
+		const project = pinned ?? buildProject(repo.name, repo, false, null);
+		preparedReadmes.push({
+			slug: projectSlug(repo.name),
+			markdown: prepareReadme(rawReadme, repo.name, branch),
+			project: { slug: projectSlug(repo.name), ...project }
+		});
+	}
+
+	preparedReadmes.sort(
+		(a, b) => Date.parse(b.project.pushedAt) - Date.parse(a.project.pushedAt)
 	);
+
+	const projectsJson = `${JSON.stringify({ syncedAt, projects }, null, '\t')}\n`;
+	const readmesManifestJson = `${JSON.stringify(
+		{ syncedAt, projects: preparedReadmes.map((readme) => readme.project) },
+		null,
+		'\t'
+	)}\n`;
+
+	// All network requests succeeded; stage the README files before replacing outputs.
+	await rm(READMES_TMP_DIR, { recursive: true, force: true });
+	await mkdir(READMES_TMP_DIR, { recursive: true });
+	for (const readme of preparedReadmes) {
+		await writeFile(`${READMES_TMP_DIR}/${readme.slug}.md`, readme.markdown);
+	}
+
+	await writeFileAtomic(OUTPUT, projectsJson);
+	await writeFileAtomic(READMES_MANIFEST, readmesManifestJson);
+	await rm(READMES_DIR, { recursive: true, force: true });
+	await rename(READMES_TMP_DIR, READMES_DIR);
 
 	console.log(`Synced ${projects.length} pinned project(s): ${names.join(', ')}`);
 	console.log(`Wrote ${OUTPUT}`);
+	console.log(
+		`Synced ${preparedReadmes.length} README(s): ${preparedReadmes
+			.map((readme) => readme.project.name)
+			.join(', ')}`
+	);
+	console.log(`Wrote ${READMES_DIR}`);
+	console.log(`Wrote ${READMES_MANIFEST}`);
 }
 
 main().catch((error) => {

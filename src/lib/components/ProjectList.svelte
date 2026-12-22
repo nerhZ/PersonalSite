@@ -3,6 +3,7 @@
 	import { formatDateTime, formatMonthYear, formatRelativeTime } from '../format';
 	import { languageColor, selectProjects, type Project } from '../projects';
 	import { fetchLiveProjects } from '../projects-client';
+	import { readmeHref } from '../readmes';
 	import { site } from '../site';
 	import Popover from './Popover.svelte';
 
@@ -212,7 +213,11 @@
 				<header class="project-card-header">
 					<div class="project-card-title">
 						<h3>
-							<a href={project.url} target="_blank" rel="noopener noreferrer">{project.name}</a>
+							{#if readmeHref(project.name)}
+								<a href={readmeHref(project.name)}>{project.name}</a>
+							{:else}
+								<a href={project.url} target="_blank" rel="noopener noreferrer">{project.name}</a>
+							{/if}
 						</h3>
 						{#if isCurrentRepo(project)}
 							<span class="project-visiting">Currently visiting</span>

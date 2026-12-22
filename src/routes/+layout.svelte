@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
 	import { getPostBySlug } from '../lib/posts';
+	import { getReadmeProject } from '../lib/readmes';
 	import { site } from '../lib/site';
 	import type { LayoutProps } from './$types';
 
@@ -53,6 +54,11 @@
 	const blogPost = $derived(
 		pathname.startsWith('/blog/') ? getPostBySlug(pathname.slice('/blog/'.length)) : undefined
 	);
+	const readmeProject = $derived(
+		pathname.startsWith('/projects/')
+			? getReadmeProject(pathname.slice('/projects/'.length))
+			: undefined
+	);
 
 	const pageTitle = $derived.by(() => {
 		if (isNotFound) return `${page.status >= 400 ? page.status : 404} · lymbery.dev`;
@@ -72,6 +78,7 @@
 				return 'Blog · lymbery.dev';
 		}
 
+		if (readmeProject) return `${readmeProject.name} · lymbery.dev`;
 		if (blogPost) return `${blogPost.title} · lymbery.dev`;
 
 		return 'lymbery.dev';
@@ -95,6 +102,9 @@
 				return 'Posts and notes from lymbery.dev.';
 		}
 
+		if (readmeProject) {
+			return readmeProject.description ?? `README for ${readmeProject.name}, a project by James Lymbery.`;
+		}
 		if (blogPost) return blogPost.description ?? 'A post from lymbery.dev.';
 
 		return 'James Lymbery, Software Engineer.';

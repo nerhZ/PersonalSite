@@ -17,6 +17,8 @@ games, project refresh, and blinking cursors run entirely in the browser.
   public API refresh; pinned projects first, home shows up to 5 total. `/projects` shows whether data
   is bundled, cached, or live, plus a manual Refresh button; "Updated" times are relative with
   exact-date tooltips
+- Project names open embedded README pages at `/projects/<slug>`, mirrored from GitHub during sync
+  and rendered with the site's Markdown styles while keeping `Source ↗` external
 - Automatic GitHub "Live site" links via `homepage` / `has_pages`, with the current site repo shown
   disabled as "Live site · already here"
 - "Download latest" links to the latest GitHub release for pinned projects with a release, showing
@@ -47,6 +49,8 @@ SvelteKit 3 notes:
 
 - There is no `svelte.config.js`; config lives in `vite.config.ts` inside `sveltekit({...})`.
 - mdsvex is a Vite plugin listed before `sveltekit()` and registers `.md`/`.svx` extensions.
+  Mirrored READMEs under `src/lib/data/readmes/` opt out of the blog `Post.svelte` template via
+  `select_template`.
 - `tsconfig.json` must include `"$app/types"` in `compilerOptions.types`.
 - `paths.relative: false` keeps built asset URLs root-relative (`/_app/immutable/...`).
 
@@ -54,7 +58,7 @@ SvelteKit 3 notes:
 
 ```text
 scripts/
-  sync-projects.ts             fetches pinned repos from GitHub into projects.json
+  sync-projects.ts             fetches pinned repos + mirrors public READMEs from GitHub
 src/
   ambient.d.ts                 __BUILD_COMMIT__ / __BUILD_TIME__ globals
   app.css                      global styles
@@ -65,8 +69,11 @@ src/
     posts.ts                   reads post frontmatter via import.meta.glob
     projects.ts                typed access to cached projects + language colours
     projects-client.ts         client-side GitHub refresh, merge, Pages links, localStorage cache
+    readmes.ts                 mirrored README manifest lookup and project links
     site.ts                    feature flags (showBlog) + email/GitHub/LinkedIn links
     data/projects.json         generated cache of pinned GitHub repos and latest releases (checked in)
+    data/readmes.json          generated manifest of repos with mirrored READMEs (checked in)
+    data/readmes/*.md          generated README markdown mirrored from GitHub (checked in)
     assets/og-image.svg        source for the 1200x630 social preview image
     components/
       Arcade.svelte            open arcade page, top tabs, game switching
@@ -90,6 +97,8 @@ src/
     404/+page.svelte           prerendered 404 page, output to build/404.html
     projects/
       +page.ts / +page.svelte  filterable projects listing
+      [project]/
+        +page.ts / +page.svelte  prerendered mirrored README page
     terminal/+page.svelte      terminal page
     arcade/+page.svelte        open arcade page
     site/+page.svelte          architecture/colophon page with source link
@@ -112,6 +121,7 @@ Build output from `bun run build` (gitignored):
 ```text
 build/index.html
 build/projects.html            /projects
+build/projects/<slug>.html     /projects/<slug> mirrored README pages
 build/terminal.html            /terminal
 build/arcade.html              /arcade
 build/site.html                /site
@@ -210,12 +220,15 @@ bun run sync:projects
    (`tag`, release page `url`, and `beta`) for the newest non-draft release, including
    prereleases, or `null` when there are no releases;
 4. writes `src/lib/data/projects.json`, sorted by `pushedAt` descending, which is committed and
-   imported at build time, with `"pinned": true` on each cached entry.
+   imported at build time, with `"pinned": true` on each cached entry;
+5. fetches READMEs for all public non-fork repos, rewrites relative image/link paths to GitHub raw
+   and blob URLs, strips the leading H1 and unsafe HTML, and writes mirrored markdown to
+   `src/lib/data/readmes/<slug>.md` plus project metadata to `src/lib/data/readmes.json`.
 
-The build reads only the cached JSON, so it works offline and is not rate-limited. Run
-`bun run sync:projects` and commit the updated JSON when pinned repos or metadata should refresh.
-An optional `GITHUB_TOKEN` environment variable can be set for the sync script only (build-time
-rate limits); no token is shipped to the browser.
+The build reads only the cached JSON and mirrored markdown, so it works offline and is not
+rate-limited. Run `bun run sync:projects` and commit the updated data when pinned repos, metadata,
+or READMEs should refresh. An optional `GITHUB_TOKEN` environment variable can be set for the sync
+script only (build-time rate limits); no token is shipped to the browser.
 
 Client-side refresh: `ProjectList.svelte` keeps static cards as SSR/fallback content and, on mount,
 calls `src/lib/projects-client.ts` to fetch

@@ -1,0 +1,93 @@
+{
+	"syncedAt": "2026-12-22T02:45:55.488Z",
+	"projects": [
+		{
+			"slug": "personalsite",
+			"name": "PersonalSite",
+			"description": "Personal site for showcasing projects & random experiments",
+			"url": "https://github.com/nerhZ/PersonalSite",
+			"homepage": "https://lymbery.dev/",
+			"language": "Svelte",
+			"topics": [
+				"blog",
+				"personal",
+				"personal-website"
+			],
+			"stars": 0,
+			"pushedAt": "2026-12-22T02:35:32Z",
+			"pinned": false,
+			"latestRelease": null
+		},
+		{
+			"slug": "runecall",
+			"name": "Runecall",
+			"description": "A fast, keyboard-first Windows & Linux launcher and everyday utility belt, built in Rust with Rune. Launch apps, switch windows, search clipboard history, run custom commands, and get instant answers for math, weather, and currency - all from one hotkey.",
+			"url": "https://github.com/nerhZ/Runecall",
+			"homepage": null,
+			"language": "Rust",
+			"topics": [],
+			"stars": 1,
+			"pushedAt": "2026-12-21T23:53:05Z",
+			"pinned": true,
+			"latestRelease": {
+				"tag": "v0.9.0",
+				"url": "https://github.com/nerhZ/Runecall/releases/tag/v0.9.0",
+				"beta": true
+			}
+		},
+		{
+			"slug": "windowsaudioswitcher",
+			"name": "WindowsAudioSwitcher",
+			"description": "Switches ALL Windows audio outputs to a selected device. No more mismatched defaults.",
+			"url": "https://github.com/nerhZ/WindowsAudioSwitcher",
+			"homepage": null,
+			"language": "Rust",
+			"topics": [
+				"output-control",
+				"output-device",
+				"sound",
+				"volume-control",
+				"windows",
+				"windows-audio"
+			],
+			"stars": 0,
+			"pushedAt": "2026-12-17T19:23:36Z",
+			"pinned": true,
+			"latestRelease": {
+				"tag": "v2.6.0",
+				"url": "https://github.com/nerhZ/WindowsAudioSwitcher/releases/tag/v2.6.0",
+				"beta": false
+			}
+		},
+		{
+			"slug": "pokeremote",
+			"name": "PokeRemote",
+			"description": "Svelte-based PokeAPI passion project. Provides searching, details, team building and more! Accessible from https://nerhz.github.io/PokeRemote/",
+			"url": "https://github.com/nerhZ/PokeRemote",
+			"homepage": "https://nerhz.github.io/PokeRemote/",
+			"language": "Svelte",
+			"topics": [],
+			"stars": 0,
+			"pushedAt": "2026-12-15T15:20:25Z",
+			"pinned": true,
+			"latestRelease": null
+		},
+		{
+			"slug": "localcloud",
+			"name": "LocalCloud",
+			"description": "Locally Hosted \"Cloud\" Storage Solution - Initially built for Final Year Project @ UWE",
+			"url": "https://github.com/nerhZ/LocalCloud",
+			"homepage": null,
+			"language": "TypeScript",
+			"topics": [
+				"cloud",
+				"locally-hosted",
+				"storage"
+			],
+			"stars": 0,
+			"pushedAt": "2026-06-23T12:56:52Z",
+			"pinned": true,
+			"latestRelease": null
+		}
+	]
+}

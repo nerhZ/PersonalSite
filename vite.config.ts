@@ -20,6 +20,8 @@ export default defineConfig({
 	plugins: [
 		mdsvex({
 			extensions: ['.svx', '.md'],
+			select_template: (id) =>
+				id.replace(/\\/g, '/').includes('/src/lib/data/readmes/') ? false : undefined,
 			templates: {
 				default: './src/lib/templates/Post.svelte'
 			},
