@@ -1,4 +1,5 @@
 import manifest from './data/docs.json';
+import { projectSlug } from './projects';
 import { getReadmeProject, normalizeHeadings, type ReadmeHeading, type ReadmeProject } from './readmes';
 
 export interface DocProject extends Omit<ReadmeProject, 'headings'> {
@@ -30,4 +31,9 @@ export function getDocProjects(): DocProject[] {
 
 export function getDocSlugs(): string[] {
 	return docProjects.map((project) => project.slug);
+}
+
+export function docsHref(name: string): string | null {
+	const slug = projectSlug(name);
+	return docBySlug.has(slug) ? `/projects/${slug}/docs` : null;
 }

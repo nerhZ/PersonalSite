@@ -262,37 +262,51 @@ html.modal-open .page-header h1::after {
 }
 
 @media (min-width: 1200px) {
-	.terminal-screen.has-page-toc {
-		--page-toc-left-width: var(--rail-width);
-		--page-toc-left-gap: var(--rail-gap);
-		--page-toc-right-width: var(--rail-width);
-		--page-toc-right-gap: var(--rail-gap);
+	.terminal-screen.has-page-toc .screen-body {
+		max-width: calc(var(--readme-total) + var(--page-gutter) * 2);
+		margin-left: max(
+			0px,
+			calc((100vw - (var(--readme-total) + var(--page-gutter) * 2)) / 2)
+		);
+	}
+
+	.terminal-screen.has-page-toc .screen-main {
+		margin-left: calc(var(--rail-width) + var(--rail-gap));
+	}
+
+	.terminal-screen.has-page-toc .terminal-rail {
+		right: calc(
+			max(var(--page-gutter), calc((100vw - var(--readme-total)) / 2)) -
+				(100vw - 100%)
+		);
 	}
 
 	.terminal-screen.docs-page.has-page-toc {
 		--page-toc-left-width: clamp(10.5rem, 14vw, 14rem);
 		--page-toc-left-gap: 2rem;
+		--page-toc-right-width: var(--rail-width);
+		--page-toc-right-gap: var(--rail-gap);
 	}
 
-	.terminal-screen.has-page-toc .screen-body {
+	.terminal-screen.docs-page.has-page-toc .screen-body {
 		width: 100%;
 		max-width: none;
 		margin-left: 0;
 		margin-right: 0;
 	}
 
-	.terminal-screen.has-page-toc .screen-main {
+	.terminal-screen.docs-page.has-page-toc .screen-main {
 		width: auto;
 		max-width: none;
 		margin-left: calc(var(--page-toc-left-width) + var(--page-toc-left-gap));
 		margin-right: calc(var(--page-toc-right-width) + var(--page-toc-right-gap));
 	}
 
-	.terminal-screen.has-page-toc .terminal-rail {
+	.terminal-screen.docs-page.has-page-toc .terminal-rail {
 		right: calc(var(--page-gutter) + var(--safe-right));
 	}
 
-	.terminal-screen.has-page-toc .readme-toc-rail {
+	.terminal-screen.docs-page.has-page-toc .readme-toc-rail {
 		left: calc(var(--page-gutter) + var(--safe-left));
 		width: var(--page-toc-left-width);
 	}
@@ -306,26 +320,45 @@ html.modal-open .page-header h1::after {
 
 @media (min-width: 1000px) and (max-width: 1199.98px) {
 	.terminal-screen.has-page-toc .screen-body {
+		max-width: calc(var(--readme-total-slim) + var(--page-gutter) * 2);
+		margin-left: max(
+			0px,
+			calc((100vw - (var(--readme-total-slim) + var(--page-gutter) * 2)) / 2)
+		);
+	}
+
+	.terminal-screen.has-page-toc .screen-main {
+		margin-left: calc(var(--rail-slim-width) + var(--rail-slim-gap));
+	}
+
+	.terminal-screen.has-page-toc .terminal-rail {
+		right: calc(
+			max(var(--page-gutter), calc((100vw - var(--readme-total-slim)) / 2)) -
+				(100vw - 100%)
+		);
+		width: var(--rail-slim-width);
+		align-items: center;
+	}
+
+	.terminal-screen.docs-page.has-page-toc .screen-body {
 		width: 100%;
 		max-width: none;
 		margin-left: 0;
 		margin-right: 0;
 	}
 
-	.terminal-screen.has-page-toc .screen-main {
+	.terminal-screen.docs-page.has-page-toc .screen-main {
 		width: auto;
 		max-width: none;
 		margin-left: calc(var(--rail-slim-width) + var(--rail-slim-gap));
 		margin-right: calc(var(--rail-slim-width) + var(--rail-slim-gap));
 	}
 
-	.terminal-screen.has-page-toc .terminal-rail {
+	.terminal-screen.docs-page.has-page-toc .terminal-rail {
 		right: calc(var(--page-gutter) + var(--safe-right));
-		width: var(--rail-slim-width);
-		align-items: center;
 	}
 
-	.terminal-screen.has-page-toc .readme-toc-slim {
+	.terminal-screen.docs-page.has-page-toc .readme-toc-slim {
 		left: calc(var(--page-gutter) + var(--safe-left));
 	}
 
@@ -388,6 +421,32 @@ html.modal-open .page-header h1::after {
 
 @media (min-width: 768px) and (max-width: 999.98px) {
 	.terminal-screen.has-page-toc .screen-body {
+		max-width: calc(
+			var(--content-width) + var(--rail-slim-width) + var(--rail-slim-gap) + 2rem
+		);
+		margin-right: 0;
+		margin-left: max(
+			0px,
+			calc(
+				(
+						100vw -
+							(
+								var(--content-width) + var(--rail-slim-width) + var(--rail-slim-gap) +
+									2rem
+							)
+					) /
+					2
+			)
+		);
+		padding-right: calc(1rem + var(--safe-right));
+		padding-left: calc(1rem + var(--safe-left) + var(--rail-slim-width) + var(--rail-slim-gap));
+	}
+
+	.terminal-screen.has-page-toc .screen-main {
+		margin: 0;
+	}
+
+	.terminal-screen.docs-page.has-page-toc .screen-body {
 		width: 100%;
 		max-width: none;
 		margin-right: 0;
@@ -396,13 +455,13 @@ html.modal-open .page-header h1::after {
 		padding-left: calc(1rem + var(--safe-left) + var(--rail-slim-width) + var(--rail-slim-gap));
 	}
 
-	.terminal-screen.has-page-toc .screen-main {
+	.terminal-screen.docs-page.has-page-toc .screen-main {
 		width: auto;
 		max-width: none;
 		margin: 0;
 	}
 
-	.terminal-screen.has-page-toc .readme-toc-slim {
+	.terminal-screen.docs-page.has-page-toc .readme-toc-slim {
 		left: calc(1rem + var(--safe-left));
 	}
 }
@@ -1558,6 +1617,12 @@ html.modal-open .page-header h1::after {
 .prose .code-block .code-copy-btn:focus-visible {
 	outline: 2px solid var(--term-green);
 	outline-offset: 2px;
+}
+
+.prose .table-measure {
+	position: absolute;
+	visibility: hidden;
+	pointer-events: none;
 }
 
 .prose .table-scroll {

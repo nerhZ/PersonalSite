@@ -84,9 +84,6 @@
 		</ul>
 	{/if}
 	<div class="project-links project-readme-links">
-		{#if section === 'overview' && hasDocs}
-			<a href={`/projects/${project.slug}/docs`}>Docs</a>
-		{/if}
 		{#if project.homepage && !isCurrent}
 			<a href={project.homepage} target="_blank" rel="noopener noreferrer">Live site ↗</a>
 		{/if}
@@ -104,6 +101,9 @@
 				{/if}
 				↗</a
 			>
+		{/if}
+		{#if section === 'overview' && hasDocs}
+			<a href={`/projects/${project.slug}/docs`}>Docs</a>
 		{/if}
 		<a href={project.url} target="_blank" rel="noopener noreferrer">Source ↗</a>
 	</div>

@@ -3,6 +3,7 @@
 	import { formatDateTime, formatMonthYear, formatRelativeTime } from '../format';
 	import { languageColor, selectProjects, type Project } from '../projects';
 	import { fetchLiveProjects } from '../projects-client';
+	import { docsHref } from '../docs';
 	import { readmeHref } from '../readmes';
 	import { site } from '../site';
 	import Popover from './Popover.svelte';
@@ -209,6 +210,7 @@
 {:else}
 	<div class="project-list">
 		{#each filteredProjects as project (project.name)}
+			{@const docsUrl = docsHref(project.name)}
 			<article class="project-card">
 				<header class="project-card-header">
 					<div class="project-card-title">
@@ -326,6 +328,9 @@
 								{/if}
 								↗</a
 							>
+						{/if}
+						{#if docsUrl}
+							<a href={docsUrl}>Docs</a>
 						{/if}
 						<a href={project.url} target="_blank" rel="noopener noreferrer">Source ↗</a>
 					</div>
