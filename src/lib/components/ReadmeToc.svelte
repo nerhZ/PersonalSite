@@ -3,6 +3,37 @@
 
 	let { headings }: { headings: ReadmeHeading[] } = $props();
 	let activeId = $state('');
+	let pinnedId = '';
+	let programmaticScroll = false;
+	let settleTimer = 0;
+	let scheduleUpdate = () => {};
+
+	function clearSettleTimer() {
+		if (!settleTimer) return;
+		clearTimeout(settleTimer);
+		settleTimer = 0;
+	}
+
+	function markProgrammaticScroll() {
+		programmaticScroll = true;
+		clearSettleTimer();
+		settleTimer = window.setTimeout(() => {
+			settleTimer = 0;
+			programmaticScroll = false;
+			if (!pinnedId) return;
+			const target = document.getElementById(pinnedId);
+			if (!target) {
+				pinnedId = '';
+				scheduleUpdate();
+				return;
+			}
+			const rect = target.getBoundingClientRect();
+			if (rect.bottom <= 0 || rect.top >= window.innerHeight) {
+				pinnedId = '';
+				scheduleUpdate();
+			}
+		}, 250);
+	}
 
 	function handleTopClick(event: MouseEvent) {
 		if (
@@ -15,6 +46,9 @@
 			return;
 		}
 		event.preventDefault();
+		pinnedId = '';
+		programmaticScroll = false;
+		clearSettleTimer();
 		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
 		history.replaceState(history.state, '', `${location.pathname}${location.search}`);
@@ -33,10 +67,12 @@
 		const target = document.getElementById(heading.id);
 		if (!target) return;
 		event.preventDefault();
+		pinnedId = heading.id;
+		activeId = heading.id;
+		markProgrammaticScroll();
 		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
 		history.replaceState(history.state, '', `#${heading.id}`);
-		activeId = heading.id;
 	}
 
 	$effect(() => {
@@ -49,6 +85,7 @@
 		let frame = 0;
 		const update = () => {
 			frame = 0;
+			if (pinnedId) return;
 			const elements = items
 				.map((heading) => document.getElementById(heading.id))
 				.filter((element): element is HTMLElement => element !== null);
@@ -71,16 +108,61 @@
 			if (frame) return;
 			frame = requestAnimationFrame(update);
 		};
+		scheduleUpdate = schedule;
+		const handleScroll = () => {
+			if (programmaticScroll) {
+				markProgrammaticScroll();
+				return;
+			}
+			if (pinnedId) pinnedId = '';
+			schedule();
+		};
+		const releasePin = () => {
+			if (!pinnedId) return;
+			pinnedId = '';
+			programmaticScroll = false;
+			clearSettleTimer();
+			schedule();
+		};
+		const handleKeydown = (event: KeyboardEvent) => {
+			if (
+				event.key === 'ArrowUp' ||
+				event.key === 'ArrowDown' ||
+				event.key === 'PageUp' ||
+				event.key === 'PageDown' ||
+				event.key === 'Home' ||
+				event.key === 'End' ||
+				event.key === ' '
+			) {
+				releasePin();
+			}
+		};
+		const handleHashChange = () => {
+			pinnedId = '';
+			programmaticScroll = false;
+			clearSettleTimer();
+			schedule();
+		};
 
 		schedule();
-		window.addEventListener('scroll', schedule, { passive: true });
+		window.addEventListener('scroll', handleScroll, { passive: true });
 		window.addEventListener('resize', schedule);
-		window.addEventListener('hashchange', schedule);
+		window.addEventListener('hashchange', handleHashChange);
+		window.addEventListener('wheel', releasePin, { passive: true });
+		window.addEventListener('touchstart', releasePin, { passive: true });
+		window.addEventListener('keydown', handleKeydown);
 		return () => {
 			if (frame) cancelAnimationFrame(frame);
-			window.removeEventListener('scroll', schedule);
+			if (scheduleUpdate === schedule) scheduleUpdate = () => {};
+			clearSettleTimer();
+			pinnedId = '';
+			programmaticScroll = false;
+			window.removeEventListener('scroll', handleScroll);
 			window.removeEventListener('resize', schedule);
-			window.removeEventListener('hashchange', schedule);
+			window.removeEventListener('hashchange', handleHashChange);
+			window.removeEventListener('wheel', releasePin);
+			window.removeEventListener('touchstart', releasePin);
+			window.removeEventListener('keydown', handleKeydown);
 		};
 	});
 </script>
