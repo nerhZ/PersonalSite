@@ -1393,6 +1393,25 @@ html.modal-open .page-header h1::after {
 	vertical-align: top;
 }
 
+.readme-prose img {
+	cursor: zoom-in;
+}
+
+.readme-prose img:focus-visible {
+	border-radius: 6px;
+	outline: 2px solid var(--term-green);
+	outline-offset: 3px;
+}
+
+.lightbox-image {
+	display: block;
+	width: auto;
+	max-width: 100%;
+	max-height: calc(100dvh - 8rem);
+	margin: 0 auto;
+	border-radius: 6px;
+}
+
 .readme-prose h2,
 .readme-prose h3,
 .readme-prose h4 {

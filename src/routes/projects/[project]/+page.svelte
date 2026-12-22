@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Component } from 'svelte';
 	import { formatDateTime, formatMonthYear } from '../../../lib/format';
+	import Modal from '../../../lib/components/Modal.svelte';
 	import ReadmeToc from '../../../lib/components/ReadmeToc.svelte';
 	import { languageColor } from '../../../lib/projects';
 	import { site } from '../../../lib/site';
@@ -18,6 +19,46 @@
 	const isCurrent = $derived(
 		project.name.toLowerCase() === site.repositoryName.toLowerCase()
 	);
+
+	let readmeEl: HTMLDivElement | undefined = $state();
+	let lightboxOpen = $state(false);
+	let lightboxSrc = $state('');
+	let lightboxAlt = $state('');
+	let lightboxTrigger = $state<HTMLImageElement | undefined>();
+
+	$effect(() => {
+		void project.slug;
+		if (!readmeEl) return;
+		for (const image of readmeEl.querySelectorAll<HTMLImageElement>('img')) {
+			image.tabIndex = 0;
+			image.setAttribute('role', 'button');
+			image.setAttribute(
+				'aria-label',
+				image.alt ? `Enlarge image: ${image.alt}` : 'Enlarge image'
+			);
+		}
+	});
+
+	function openLightbox(image: HTMLImageElement) {
+		lightboxSrc = image.currentSrc || image.src;
+		lightboxAlt = image.alt || 'README image';
+		lightboxTrigger = image;
+		lightboxOpen = true;
+	}
+
+	function handleReadmeClick(event: MouseEvent) {
+		const target = event.target;
+		if (!(target instanceof HTMLImageElement) || target.closest('a')) return;
+		openLightbox(target);
+	}
+
+	function handleReadmeKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Enter' && event.key !== ' ') return;
+		const target = event.target;
+		if (!(target instanceof HTMLImageElement) || target.closest('a')) return;
+		event.preventDefault();
+		openLightbox(target);
+	}
 </script>
 
 <header class="page-header project-readme-header">
@@ -106,12 +147,22 @@
 <ReadmeToc headings={project.headings} />
 
 {#if Readme}
-	<div class="prose readme-prose">
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+	<div
+		class="prose readme-prose"
+		bind:this={readmeEl}
+		onclick={handleReadmeClick}
+		onkeydown={handleReadmeKeydown}
+	>
 		<Readme />
 	</div>
 {:else}
 	<p class="muted">No README available for this project.</p>
 {/if}
+
+<Modal bind:open={lightboxOpen} title={lightboxAlt} trigger={lightboxTrigger} wide>
+	<img class="lightbox-image" src={lightboxSrc} alt={lightboxAlt} />
+</Modal>
 
 <style>
 	.project-readme-header {

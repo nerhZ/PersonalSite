@@ -7,12 +7,14 @@
 		title,
 		trigger,
 		describedBy,
+		wide = false,
 		children
 	}: {
 		open?: boolean;
 		title: string;
 		trigger?: HTMLElement;
 		describedBy?: string;
+		wide?: boolean;
 		children?: Snippet;
 	} = $props();
 
@@ -178,6 +180,7 @@
 	>
 		<div
 			class="modal-panel"
+			class:wide
 			bind:this={panelEl}
 			role="dialog"
 			aria-modal="true"
@@ -231,6 +234,10 @@
 		color: var(--fg);
 		font-family: var(--font-mono);
 		will-change: transform, opacity;
+	}
+
+	.modal-panel.wide {
+		width: min(100%, 72rem);
 	}
 
 	.modal-bar {
