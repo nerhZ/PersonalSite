@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import type { ArcadeDirection } from '../arcade';
+	import ArcadeControls from './ArcadeControls.svelte';
 
 	const WIDTH = 480;
 	const HEIGHT = 360;
@@ -307,6 +309,13 @@
 		if (status === 'playing') status = 'paused';
 	}
 
+	function setPaddleDirection(direction: ArcadeDirection, pressed: boolean) {
+		if (pressed && status !== 'playing') return;
+		if (direction === 'left') leftPressed = pressed;
+		if (direction === 'right') rightPressed = pressed;
+		if (pressed) gameEl?.focus({ preventScroll: true });
+	}
+
 	function movePaddleFromPointer(event: PointerEvent) {
 		if (status !== 'playing') return;
 		const rect = canvas?.getBoundingClientRect();
@@ -428,7 +437,12 @@
 		{/if}
 	</div>
 
-	<div class="arcade-game-bottom">
-		<p class="arcade-hint">Move with mouse, touch, or ← → · Space to pause</p>
-	</div>
+	<ArcadeControls
+		hint="Mouse, touch, or ← → / A D · Space to pause"
+		directions={['left', 'right']}
+		disabled={status !== 'playing'}
+		hold
+		onPress={(direction) => setPaddleDirection(direction, true)}
+		onRelease={(direction) => setPaddleDirection(direction, false)}
+	/>
 </div>

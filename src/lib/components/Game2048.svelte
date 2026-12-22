@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import ArcadeControls from './ArcadeControls.svelte';
 
 	const SIZE = 4;
 	const CELL_COUNT = SIZE * SIZE;
@@ -415,9 +416,14 @@
 		{/if}
 	</div>
 
-	<div class="arcade-game-bottom">
-		<p class="arcade-hint">Arrow keys, WASD, or swipe on the board</p>
-	</div>
+	<ArcadeControls
+		hint="Arrow keys, WASD, or swipe on the board"
+		disabled={status !== 'playing'}
+		onPress={(direction) => {
+			move(direction);
+			gameEl?.focus({ preventScroll: true });
+		}}
+	/>
 </div>
 
 <style>

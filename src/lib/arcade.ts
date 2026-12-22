@@ -15,12 +15,13 @@ export const ARCADE_GAMES = [
 		id: 'breakout',
 		title: 'Breakout',
 		description: 'Clear every brick without dropping the ball.',
-		controls: 'Mouse / touch / arrows · Space to pause'
+		controls: 'Mouse / touch / ← → / A D · Space to pause'
 	}
 ] as const;
 
 export type ArcadeGame = (typeof ARCADE_GAMES)[number];
 export type ArcadeGameId = ArcadeGame['id'];
+export type ArcadeDirection = 'up' | 'down' | 'left' | 'right';
 export type BestScores = Record<ArcadeGameId, number>;
 
 export const DEFAULT_ARCADE_GAME: ArcadeGameId = 'snake';

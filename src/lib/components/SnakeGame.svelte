@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import ArcadeControls from './ArcadeControls.svelte';
 
 	const GRID = 20;
 	const CELL = 40;
@@ -346,49 +347,12 @@
 		{/if}
 	</div>
 
-	<div class="arcade-game-bottom">
-		<p class="arcade-hint">Arrow keys or WASD · Space to pause</p>
-		<div class="arcade-dpad" role="group" aria-label="Direction controls">
-			<button
-				type="button"
-				class="arcade-dpad-btn up"
-				onclick={() => {
-					queueDirection('up');
-					gameEl?.focus({ preventScroll: true });
-				}}
-				disabled={status !== 'playing'}
-				aria-label="Move up">↑</button
-			>
-			<button
-				type="button"
-				class="arcade-dpad-btn left"
-				onclick={() => {
-					queueDirection('left');
-					gameEl?.focus({ preventScroll: true });
-				}}
-				disabled={status !== 'playing'}
-				aria-label="Move left">←</button
-			>
-			<button
-				type="button"
-				class="arcade-dpad-btn down"
-				onclick={() => {
-					queueDirection('down');
-					gameEl?.focus({ preventScroll: true });
-				}}
-				disabled={status !== 'playing'}
-				aria-label="Move down">↓</button
-			>
-			<button
-				type="button"
-				class="arcade-dpad-btn right"
-				onclick={() => {
-					queueDirection('right');
-					gameEl?.focus({ preventScroll: true });
-				}}
-				disabled={status !== 'playing'}
-				aria-label="Move right">→</button
-			>
-		</div>
-	</div>
+	<ArcadeControls
+		hint="Arrow keys or WASD · Space to pause"
+		disabled={status !== 'playing'}
+		onPress={(direction) => {
+			queueDirection(direction);
+			gameEl?.focus({ preventScroll: true });
+		}}
+	/>
 </div>

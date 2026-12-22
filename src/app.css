@@ -1822,7 +1822,7 @@ html.modal-open .page-header h1::after {
 
 .arcade-game-bottom {
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
 	justify-content: space-between;
 	gap: 1rem;
 	margin-top: 0.85rem;
@@ -1830,7 +1830,7 @@ html.modal-open .page-header h1::after {
 }
 
 .arcade-hint {
-	margin: 0;
+	margin: 0.5rem 0 0;
 	color: var(--muted);
 	font-size: 0.8125rem;
 }
@@ -1883,6 +1883,26 @@ html.modal-open .page-header h1::after {
 .arcade-dpad-btn.right {
 	grid-column: 3;
 	grid-row: 2;
+}
+
+.arcade-dpad.two-way {
+	grid-template-columns: repeat(2, 2.3rem);
+	grid-template-rows: 2.3rem;
+}
+
+.arcade-dpad.two-way .left {
+	grid-column: 1;
+	grid-row: 1;
+}
+
+.arcade-dpad.two-way .right {
+	grid-column: 2;
+	grid-row: 1;
+}
+
+.arcade-dpad-btn.hold {
+	touch-action: none;
+	user-select: none;
 }
 
 @media (max-width: 480px) {
