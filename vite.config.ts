@@ -20,14 +20,19 @@ export default defineConfig({
 	plugins: [
 		mdsvex({
 			extensions: ['.svx', '.md'],
-			select_template: (id) =>
-				id.replace(/\\/g, '/').includes('/src/lib/data/readmes/') ? false : undefined,
+			select_template: (id) => {
+				const normalized = id.replace(/\\/g, '/');
+				return normalized.includes('/src/lib/data/readmes/') ||
+					normalized.includes('/src/lib/data/docs/')
+					? false
+					: undefined;
+			},
 			templates: {
 				default: './src/lib/templates/Post.svelte'
 			},
 			heading_ids: true,
 			smart_punctuation: true,
-			highlight: false
+			highlight: {}
 		}),
 		sveltekit({
 			compilerOptions: {

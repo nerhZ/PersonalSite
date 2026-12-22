@@ -22,7 +22,7 @@ Press **Alt+Space** anywhere to call it up, get your answer, and get straight ba
   - **Maths:** `52% of 900`, `20% off 80`, `square root of 625`, `3.14159 to nearest hundredth`, `255 to hex`, trig (`sin`, `cot`, `asin`, `sinh`…)
   - **Units, CSS & print:** `10 km to mi`, `23C to F`, `2rem in px`, `2 inches in px at 72 ppi`
   - **Currency & crypto:** `100 usd in gbp`, `USD1K`, `5 btc in gbp`, `8 dollars/hour in gbp`, or just `40 usd` to convert into your local currency
-  - **Dates & time zones:** `tod`, `now`, `time in São Paulo`, `time in Minnesota`, `what is the time in London`, `3pm to minnesota`, `5pm ldn in sf`, `days until 31 Mar`, `145 mins to timespan`, `workhours in 2026`
+  - **Dates & time zones:** `tod`, `now`, `time in São Paulo`, `time in Minnesota`, `time at London`, `3pm to minnesota`, `5pm ldn in sf`, `days until 31 Mar`, `145 mins to timespan`, `workhours in 2026`
   - **Colours & WCAG contrast:** `#ff6363`, `purple`, `yellow green` / `yellowgreen`, `oklch(0.7 0.15 20)`, `contrast #fff on #12F999`; run `show colours` or `all colours` to browse every CSS named colour with swatches, arrow-key selection, and Enter or click to copy hex
   - **Developer generators:** type `gen` to list every generator, or run `uuid` / `uuid v7`, `password 24`, `lorem 3`, `hash sha256 ...`, `hash md5 ...`, `cron "*/15 * * * *"`, and IPv4 CIDR maths (`192.168.1.10/24`)
   - **Developer one-liners:** `base64 hello`, `base64 decode aGVsbG8=`, `urlencode ...`, `jwt <token>`, `json {"a":1}`, `unicode U+1F600` / `unicode snowman`, and `1994 to roman` / `roman MCMXCIV`
@@ -43,7 +43,7 @@ Press **Alt+Space** anywhere to call it up, get your answer, and get straight ba
 - **Clipboard history** - Captures text, links, colours, screenshots, and copied files in an encrypted store with a split preview and **Text from copied images** (toggle in Settings -> General): copied screenshots show their text under **TEXT FROM IMAGE** with line breaks preserved, become searchable, and expose **Copy Text from Image** via `Ctrl+Shift+Enter`. Includes type filters (`Ctrl+T`), quick transforms (case styles, JSON, URL, Base64, hashes, JWT, sort/dedupe lines), **Save as Snippet**, and privacy exclusions.
 - **Automatic file search** - Desktop, Documents, and Downloads are indexed automatically in the background, with an on-disk cache for instant startup and live incremental updates as files are created, renamed, or removed. Search with `f ` or `file ` (type bare `f` for a hint); images, documents, and code rank ahead of generated blobs, and every indexed file stays searchable. Add extra folders or toggle indexing in Settings.
 - **Lightweight while hidden** - Runecall starts without a window, releases its window, graphics resources, and decoded image and icon caches when hidden, and trims idle memory so it stays out of the way in the background.
-- **Automatic updates** - On by default for installed builds. Checks GitHub Releases in the background on launch (or from Settings), downloads and verifies the platform asset, installs it, relaunches, and after relaunch reports the version it updated to. Windows uses the NSIS installer; Linux uses the release `.tar.gz` when installed under your home directory.
+- **Automatic updates** - On by default for installed builds. Checks GitHub Releases in the background on launch (or from Settings), verifies the signed manifest and platform asset with Minisign plus SHA-256, installs it, relaunches, and after relaunch reports the version it updated to. Windows uses the NSIS installer; Linux uses the release `.tar.gz` when installed under your home directory.
 - **Patch notes on update** - The first time you open Runecall after an update, a concise What's new dialogue shows the latest changes. Reopen current and past notes from **Patch notes** in Settings, or type `patch notes` / `what's new` / `changelog` / `release notes` in search.
 - **Path browsing, previews & file manager** - Type an explicit path like `~/Downloads` (Windows `C:\` and `C:/dev` work too) to browse folders directly without using the background index. Enter/Tab drills into folders, Alt+Up goes to the parent, Alt+Left/Right walks path history, and selecting files or folders shows a bounded preview (text, images, folder counts) beside the Action Panel. Ctrl+Space multi-selects rows for batch copy/cut/move/recycle; copy files inside Runecall and paste them into another folder with Ctrl+Shift+V (or **Paste Files Here**), create folders/files inline with Ctrl+Shift+N / Ctrl+Alt+N, rename, move, or move to the Bin (Recycle Bin on Windows).
 - **Window switcher & snapping** - Switch open windows or snap/tile them (Left/Right/Top/Bottom halves, Top Left/Right and Bottom Left/Right quarters, Maximise, Centre, Next/Previous Display, and Always on Top on Windows and X11).
@@ -52,7 +52,20 @@ Press **Alt+Space** anywhere to call it up, get your answer, and get straight ba
 - **Custom global hotkeys** - Assign a global shortcut to any command, quicklink, or snippet from **Settings -> Hotkeys** (also `hotkey = "..."` on entries in `commands.toml`), alongside Toggle Runecall and Clipboard History. Duplicate or unavailable chords are rejected with a clear message, and type `hotkeys` to jump straight to the tab.
 - **Discoverable Help & Guide** - Type `help`, `?`, `guide`, `docs`, `documentation`, `manual`, `tutorial`, `shortcuts`, or `how to` to open the in-app Guide above other results.
 - **Rich clipboard transforms** - Besides case, JSON, URL, Base64, hash, JWT, sort, and dedupe transforms, the Action Panel adds HTML entity encode/decode, slugify, reverse lines, number lines, remove blank lines, and extract URLs or emails when relevant.
-- **UI-first Settings** - Configure hotkeys (live rebinding, no restart), start on sign-in, evaluation options, custom commands, snippets, file search folders and toggle, and aliases directly inside the app (**Alt+S** / **Ctrl+,** or the header cog).
+- **UI-first Settings** - Configure hotkeys (live rebinding, no restart), start on sign-in, appearance, evaluation options, custom commands, snippets, file search folders and toggle, and aliases directly inside the app (**Alt+S** / **Ctrl+,** or the header cog).
+- **Appearance & first-run onboarding** - **Settings -> Appearance** (or type `appearance` / `theme`) switches between full themes: Warm Carbon, Paper (light), Ocean, Violet, Rose, Forest, and OLED (pure black), plus Windows Acrylic and arrow-stepped panel opacity and font scale with a Defaults button. Fresh installs get a welcome screen with a live hotkey test, dismissed once and remembered.
+
+## Themes
+
+Seven full themes change the whole palette. Type `appearance` or `theme`, or press `Ctrl+,`, to switch. Previews below show Paper, Ocean, Forest, Rose, and OLED; Warm Carbon is shown above and Violet is also available.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/nerhZ/Runecall/main/docs/images/theme-paper.png" width="19%" alt="Paper light theme" />
+  <img src="https://raw.githubusercontent.com/nerhZ/Runecall/main/docs/images/theme-ocean.png" width="19%" alt="Ocean theme" />
+  <img src="https://raw.githubusercontent.com/nerhZ/Runecall/main/docs/images/theme-forest.png" width="19%" alt="Forest deep green theme" />
+  <img src="https://raw.githubusercontent.com/nerhZ/Runecall/main/docs/images/theme-rose.png" width="19%" alt="Rose theme" />
+  <img src="https://raw.githubusercontent.com/nerhZ/Runecall/main/docs/images/theme-oled.png" width="19%" alt="OLED pure black theme" />
+</p>
 
 ## Quick Start
 
@@ -192,7 +205,7 @@ Try typing any of these directly into Runecall:
 | `10ft in m` | `3.048 m` (with `Swap Units` in the Action Panel) |
 | `contrast #fff on #12F999` | Exact WCAG 2.1 ratio + `AAA`/`AA`/`Fail` badge |
 | `tod` | Today's date + `tomorrow` and `days until <date>` |
-| `time in minnesota` / `what is the time in london` | Current time for a city, US state, Canadian province, or country |
+| `time in minnesota` / `time at london` | Current time for a city, US state, Canadian province, or country |
 | `3pm to minnesota` | Convert a local time to another location's timezone (`3pm london to minnesota` works too) |
 | `timer 15m tea` | Start a named countdown; `stopwatch` and `pomodoro 25/5` work the same way |
 | `brightness` / `brightness 50` | Show or set the display under the pointer; `brightness up` / `brightness down` adjust by 10% |
@@ -223,7 +236,7 @@ Try typing any of these directly into Runecall:
 
 ## Documentation
 
-For configuration schemas (`config.toml`, `commands.toml`), data locations, clipboard privacy details, architecture, development tooling, testing, and known limitations, see **[DOCS.md](https://github.com/nerhZ/Runecall/blob/main/DOCS.md)**.
+For configuration schemas (`config.toml`, `commands.toml`), data locations, clipboard privacy details, architecture, development tooling, testing, and known limitations, see **[DOCS.md](/projects/runecall/docs)**.
 
 ## Licence
 

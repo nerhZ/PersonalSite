@@ -10,7 +10,11 @@ const OUTPUT = fileURLToPath(new URL('../src/lib/data/projects.json', import.met
 const READMES_DIR = fileURLToPath(new URL('../src/lib/data/readmes', import.meta.url));
 const READMES_TMP_DIR = fileURLToPath(new URL('../src/lib/data/readmes.tmp', import.meta.url));
 const READMES_MANIFEST = fileURLToPath(new URL('../src/lib/data/readmes.json', import.meta.url));
+const DOCS_DIR = fileURLToPath(new URL('../src/lib/data/docs', import.meta.url));
+const DOCS_TMP_DIR = fileURLToPath(new URL('../src/lib/data/docs.tmp', import.meta.url));
+const DOCS_MANIFEST = fileURLToPath(new URL('../src/lib/data/docs.json', import.meta.url));
 const LOCAL_README = fileURLToPath(new URL('../README.md', import.meta.url));
+const LOCAL_DOCS = fileURLToPath(new URL('../DOCS.md', import.meta.url));
 const TOKEN = process.env.GITHUB_TOKEN;
 
 const apiHeaders: Record<string, string> = {
@@ -238,17 +242,47 @@ async function getReadme(name: string): Promise<string | null> {
 	return response.text();
 }
 
+async function getDoc(name: string, branch: string): Promise<string | null> {
+	const response = await fetch(
+		`https://raw.githubusercontent.com/${USERNAME}/${encodeURIComponent(name)}/${encodeURIComponent(branch)}/DOCS.md`,
+		{ headers: { 'User-Agent': apiHeaders['User-Agent'] } }
+	);
+	if (response.status === 404) return null;
+	if (!response.ok) {
+		const body = await response.text();
+		throw new Error(`GitHub DOCS.md fetch failed for ${name} (${response.status}): ${body.slice(0, 200)}`);
+	}
+	return response.text();
+}
+
+async function getLocalDoc(): Promise<string | null> {
+	try {
+		return await readFile(LOCAL_DOCS, 'utf8');
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+		throw error;
+	}
+}
+
+interface MarkdownLinkContext {
+	repo: string;
+	branch: string;
+	slug: string;
+	hasDocs: boolean;
+}
+
 function rewriteRelativeUrl(
 	raw: string,
-	repo: string,
-	branch: string,
+	context: MarkdownLinkContext,
 	kind: 'image' | 'link'
 ): string {
+	const { repo, branch, slug, hasDocs } = context;
 	const trimmed = raw.trim();
 	if (/^(?:javascript|vbscript):/i.test(trimmed)) return '#';
 	if (
 		!trimmed ||
 		trimmed.startsWith('#') ||
+		trimmed.startsWith('/') ||
 		/^[a-z][a-z0-9+.-]*:/i.test(trimmed) ||
 		trimmed.startsWith('//')
 	) {
@@ -263,6 +297,19 @@ function rewriteRelativeUrl(
 		.replace(/^(\.\.\/)+/, '')
 		.replace(/^\/+/, '');
 	if (!clean || clean === '.') return raw;
+	if (kind === 'link') {
+		const hashIndex = suffix.indexOf('#');
+		const hash = hashIndex === -1 ? '' : suffix.slice(hashIndex);
+		const decodedPath = (() => {
+			try {
+				return decodeURIComponent(clean);
+			} catch {
+				return clean;
+			}
+		})().toLowerCase();
+		if (decodedPath === 'readme.md') return `/projects/${slug}${hash}`;
+		if (decodedPath === 'docs.md' && hasDocs) return `/projects/${slug}/docs${hash}`;
+	}
 	const encodedPath = clean
 		.split('/')
 		.filter(Boolean)
@@ -289,7 +336,7 @@ function sanitizeHtml(segment: string): string {
 		);
 }
 
-function rewriteMarkdownLinks(line: string, repo: string, branch: string): string {
+function rewriteMarkdownLinks(line: string, context: MarkdownLinkContext): string {
 	let next = line.replace(
 		/(!?\[[^\]]*\]\()\s*(?:javascript|vbscript):(?:[^()\s]|\([^()]*\))*\)/gi,
 		'$1#)'
@@ -299,20 +346,26 @@ function rewriteMarkdownLinks(line: string, repo: string, branch: string): strin
 		(match, prefix: string, url: string, suffix: string) =>
 			`${prefix}${rewriteRelativeUrl(
 				url,
-				repo,
-				branch,
+				context,
 				prefix.startsWith('!') ? 'image' : 'link'
 			)}${suffix}`
+	);
+	// Links whose label contains inline code are split across transform chunks,
+	// leaving the closing `](url)` on its own in a later chunk.
+	next = next.replace(
+		/(\]\()([^)\s]+)((?:\s+["'][^"']*["'])?\))/g,
+		(match, prefix: string, url: string, suffix: string) =>
+			`${prefix}${rewriteRelativeUrl(url, context, 'link')}${suffix}`
 	);
 	next = next.replace(
 		/(<img\b[^>]*?\bsrc=["'])([^"']+)(["'])/gi,
 		(match, prefix: string, url: string, suffix: string) =>
-			`${prefix}${rewriteRelativeUrl(url, repo, branch, 'image')}${suffix}`
+			`${prefix}${rewriteRelativeUrl(url, context, 'image')}${suffix}`
 	);
 	next = next.replace(
 		/(<a\b[^>]*?\bhref=["'])([^"']+)(["'])/gi,
 		(match, prefix: string, url: string, suffix: string) =>
-			`${prefix}${rewriteRelativeUrl(url, repo, branch, 'link')}${suffix}`
+			`${prefix}${rewriteRelativeUrl(url, context, 'link')}${suffix}`
 	);
 	return next;
 }
@@ -366,9 +419,50 @@ async function extractHeadings(markdown: string): Promise<ReadmeHeading[]> {
 	});
 }
 
-function prepareReadme(markdown: string, repo: string, branch: string): string {
+function stripTableOfContents(text: string): string {
+	const lines = text.split('\n');
+	const out: string[] = [];
+	let skipping = false;
+	let inFence = false;
+	let fenceChar = '';
+
+	for (const line of lines) {
+		const fence = /^\s*(```+|~~~+)/.exec(line);
+		if (fence) {
+			const char = fence[1][0];
+			if (!inFence) {
+				inFence = true;
+				fenceChar = char;
+			} else if (char === fenceChar) {
+				inFence = false;
+				fenceChar = '';
+			}
+		}
+		if (!inFence && /^##\s+Table of Contents\s*$/i.test(line)) {
+			skipping = true;
+			continue;
+		}
+		if (skipping) {
+			if (!inFence && /^##\s+/.test(line)) {
+				skipping = false;
+			} else {
+				continue;
+			}
+		}
+		out.push(line);
+	}
+
+	return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function prepareMarkdown(
+	markdown: string,
+	context: MarkdownLinkContext,
+	kind: 'readme' | 'docs'
+): string {
 	let text = markdown.replace(/\r\n/g, '\n').replace(/\u2014/g, '-');
 	text = text.replace(/^\s*#\s+[^\n]+\n+/, '');
+	if (kind === 'docs') text = stripTableOfContents(text);
 
 	const lines = text.split('\n');
 	const out: string[] = [];
@@ -382,7 +476,7 @@ function prepareReadme(markdown: string, repo: string, branch: string): string {
 			const sanitized = sanitizeHtml(chunk);
 			return sanitized
 				.split('\n')
-				.map((line) => rewriteMarkdownLinks(line, repo, branch))
+				.map((line) => rewriteMarkdownLinks(line, context))
 				.join('\n');
 		});
 		for (const line of transformed.split('\n')) {
@@ -433,18 +527,22 @@ async function main() {
 	const publicRepos = await getPublicRepos();
 	const pinnedByLower = new Map(projects.map((project) => [project.name.toLowerCase(), project]));
 	const preparedReadmes: { slug: string; markdown: string; project: ReadmeProject }[] = [];
+	const preparedDocs: { slug: string; markdown: string; headings: ReadmeHeading[] }[] = [];
 
 	for (const repo of publicRepos) {
-		const rawReadme =
-			repo.name.toLowerCase() === site.repositoryName.toLowerCase()
-				? await readFile(LOCAL_README, 'utf8')
-				: await getReadme(repo.name);
-		if (rawReadme === null) continue;
+		const isLocal = repo.name.toLowerCase() === site.repositoryName.toLowerCase();
 		const branch = repo.default_branch ?? 'main';
+		const [rawReadme, rawDoc] = await Promise.all([
+			isLocal ? readFile(LOCAL_README, 'utf8') : getReadme(repo.name),
+			isLocal ? getLocalDoc() : getDoc(repo.name, branch)
+		]);
+		if (rawReadme === null) continue;
 		const pinned = pinnedByLower.get(repo.name.toLowerCase());
 		const project = pinned ?? buildProject(repo.name, repo, false, null);
 		const slug = projectSlug(repo.name);
-		const preparedMarkdown = prepareReadme(rawReadme, repo.name, branch);
+		const hasDocs = rawDoc !== null;
+		const linkContext: MarkdownLinkContext = { repo: repo.name, branch, slug, hasDocs };
+		const preparedMarkdown = prepareMarkdown(rawReadme, linkContext, 'readme');
 		const headings = await extractHeadings(preparedMarkdown);
 		preparedReadmes.push({
 			slug,
@@ -455,11 +553,21 @@ async function main() {
 				headings
 			}
 		});
+		if (rawDoc !== null) {
+			const preparedDoc = prepareMarkdown(rawDoc, linkContext, 'docs');
+			const docHeadings = await extractHeadings(preparedDoc);
+			preparedDocs.push({ slug, markdown: preparedDoc, headings: docHeadings });
+		}
 	}
 
 	preparedReadmes.sort(
 		(a, b) => Date.parse(b.project.pushedAt) - Date.parse(a.project.pushedAt)
 	);
+	const docsBySlug = new Map(preparedDocs.map((doc) => [doc.slug, doc]));
+	const sortedDocs = preparedReadmes.flatMap((readme) => {
+		const doc = docsBySlug.get(readme.slug);
+		return doc ? [doc] : [];
+	});
 
 	const projectsJson = `${JSON.stringify({ syncedAt, projects }, null, '\t')}\n`;
 	const readmesManifestJson = `${JSON.stringify(
@@ -467,18 +575,31 @@ async function main() {
 		null,
 		'\t'
 	)}\n`;
+	const docsManifestJson = `${JSON.stringify(
+		{ syncedAt, projects: sortedDocs.map((doc) => ({ slug: doc.slug, headings: doc.headings })) },
+		null,
+		'\t'
+	)}\n`;
 
-	// All network requests succeeded; stage the README files before replacing outputs.
+	// All network requests succeeded; stage the markdown files before replacing outputs.
 	await rm(READMES_TMP_DIR, { recursive: true, force: true });
+	await rm(DOCS_TMP_DIR, { recursive: true, force: true });
 	await mkdir(READMES_TMP_DIR, { recursive: true });
+	await mkdir(DOCS_TMP_DIR, { recursive: true });
 	for (const readme of preparedReadmes) {
 		await writeFile(`${READMES_TMP_DIR}/${readme.slug}.md`, readme.markdown);
+	}
+	for (const doc of sortedDocs) {
+		await writeFile(`${DOCS_TMP_DIR}/${doc.slug}.md`, doc.markdown);
 	}
 
 	await writeFileAtomic(OUTPUT, projectsJson);
 	await writeFileAtomic(READMES_MANIFEST, readmesManifestJson);
+	await writeFileAtomic(DOCS_MANIFEST, docsManifestJson);
 	await rm(READMES_DIR, { recursive: true, force: true });
+	await rm(DOCS_DIR, { recursive: true, force: true });
 	await rename(READMES_TMP_DIR, READMES_DIR);
+	await rename(DOCS_TMP_DIR, DOCS_DIR);
 
 	console.log(`Synced ${projects.length} pinned project(s): ${names.join(', ')}`);
 	console.log(`Wrote ${OUTPUT}`);
@@ -489,6 +610,13 @@ async function main() {
 	);
 	console.log(`Wrote ${READMES_DIR}`);
 	console.log(`Wrote ${READMES_MANIFEST}`);
+	console.log(
+		`Synced ${sortedDocs.length} DOCS.md file(s): ${sortedDocs
+			.map((doc) => doc.slug)
+			.join(', ')}`
+	);
+	console.log(`Wrote ${DOCS_DIR}`);
+	console.log(`Wrote ${DOCS_MANIFEST}`);
 }
 
 main().catch((error) => {

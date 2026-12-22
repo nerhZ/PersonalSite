@@ -12,7 +12,7 @@ export interface ReadmeProject extends Project {
 	headings: ReadmeHeading[];
 }
 
-function normalizeHeadings(value: unknown): ReadmeHeading[] {
+export function normalizeHeadings(value: unknown): ReadmeHeading[] {
 	if (!Array.isArray(value)) return [];
 	return value.flatMap((entry) => {
 		if (!entry || typeof entry !== 'object') return [];

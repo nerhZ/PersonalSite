@@ -1,4 +1,5 @@
 import { getPosts } from '../../lib/posts';
+import { getDocProjects } from '../../lib/docs';
 import { getReadmeProjects } from '../../lib/readmes';
 import { site } from '../../lib/site';
 
@@ -30,6 +31,12 @@ export function GET({ url }: { url: URL }) {
 	for (const project of getReadmeProjects()) {
 		urls.push(
 			`<url><loc>${escapeXml(new URL(`/projects/${project.slug}`, url).href)}</loc><lastmod>${escapeXml(project.pushedAt)}</lastmod></url>`
+		);
+	}
+
+	for (const project of getDocProjects()) {
+		urls.push(
+			`<url><loc>${escapeXml(new URL(`/projects/${project.slug}/docs`, url).href)}</loc><lastmod>${escapeXml(project.pushedAt)}</lastmod></url>`
 		);
 	}
 

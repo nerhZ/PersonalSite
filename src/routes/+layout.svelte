@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
 	import { getPostBySlug } from '../lib/posts';
+	import { getDocProject } from '../lib/docs';
 	import { getReadmeProject } from '../lib/readmes';
 	import { site } from '../lib/site';
 	import type { LayoutProps } from './$types';
@@ -78,6 +79,10 @@
 			? getReadmeProject(pathname.slice('/projects/'.length))
 			: undefined
 	);
+	const docProject = $derived.by(() => {
+		const match = /^\/projects\/([^/]+)\/docs$/.exec(pathname);
+		return match ? getDocProject(match[1]) : undefined;
+	});
 
 	const pageTitle = $derived.by(() => {
 		if (isNotFound) return `${page.status >= 400 ? page.status : 404} · lymbery.dev`;
@@ -97,6 +102,7 @@
 				return 'Blog · lymbery.dev';
 		}
 
+		if (docProject) return `${docProject.name} Documentation · lymbery.dev`;
 		if (readmeProject) return `${readmeProject.name} · lymbery.dev`;
 		if (blogPost) return `${blogPost.title} · lymbery.dev`;
 
@@ -121,6 +127,12 @@
 				return 'Posts and notes from lymbery.dev.';
 		}
 
+		if (docProject) {
+			return (
+				docProject.description ??
+				`Documentation for ${docProject.name}, a project by James Lymbery.`
+			);
+		}
 		if (readmeProject) {
 			return readmeProject.description ?? `README for ${readmeProject.name}, a project by James Lymbery.`;
 		}
@@ -231,7 +243,9 @@
 	class="terminal-screen"
 	class:terminal-page={isTerminal}
 	class:not-found-page={isNotFound}
-	class:has-readme-toc={readmeProject !== undefined && readmeProject.headings.length > 0}
+	class:has-page-toc={(readmeProject !== undefined && readmeProject.headings.length > 0) ||
+		(docProject !== undefined && docProject.headings.length > 0)}
+	class:docs-page={docProject !== undefined}
 >
 	<a class="skip-link" href="#main-content">Skip to content</a>
 	<div class="transition-scanline" class:active={scanlineActive} aria-hidden="true"></div>

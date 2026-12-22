@@ -1,0 +1,180 @@
+{
+	"syncedAt": "2026-12-22T18:31:24.989Z",
+	"projects": [
+		{
+			"slug": "runecall",
+			"headings": [
+				{
+					"id": "data--config-paths",
+					"text": "Data & Config Paths",
+					"level": 2
+				},
+				{
+					"id": "configuration-configtoml",
+					"text": "Configuration (config.toml)",
+					"level": 2
+				},
+				{
+					"id": "backup--restore",
+					"text": "Backup & Restore",
+					"level": 3
+				},
+				{
+					"id": "appearance--first-run-onboarding",
+					"text": "Appearance & First-Run Onboarding",
+					"level": 2
+				},
+				{
+					"id": "releases--auto-updates",
+					"text": "Releases & Auto-Updates",
+					"level": 2
+				},
+				{
+					"id": "custom-commands-quicklinks--snippets-commandstoml",
+					"text": "Custom Commands, Quicklinks & Snippets (commands.toml)",
+					"level": 2
+				},
+				{
+					"id": "unified-evaluation-engine",
+					"text": "Unified Evaluation Engine",
+					"level": 2
+				},
+				{
+					"id": "daily-utilities--notes",
+					"text": "Daily Utilities & Notes",
+					"level": 2
+				},
+				{
+					"id": "timers-stopwatch--pomodoro-srctimersrs",
+					"text": "Timers, Stopwatch & Pomodoro (src/timers.rs)",
+					"level": 3
+				},
+				{
+					"id": "clock-time-reminders-srctimersrs",
+					"text": "Clock-Time Reminders (src/timers.rs)",
+					"level": 3
+				},
+				{
+					"id": "system-status-cards-srcsystem_statusrs-srcplatformwindowssystemrs-srcplatformlinuxsystemrs",
+					"text": "System Status Cards (src/system_status.rs, src/platform/windows/system.rs, src/platform/linux/system.rs)",
+					"level": 3
+				},
+				{
+					"id": "display-brightness-srcbrightnessrs-srcplatformwindowsbrightnessrs",
+					"text": "Display Brightness (src/brightness.rs, src/platform/windows/brightness.rs)",
+					"level": 3
+				},
+				{
+					"id": "audio-devices--volume-srcaudiors-srcplatformwindowsaudiors-srcplatformwindowspolicy_configrs",
+					"text": "Audio Devices & Volume (src/audio.rs, src/platform/windows/audio.rs, src/platform/windows/policy_config.rs)",
+					"level": 3
+				},
+				{
+					"id": "now-playing--media-controls-srcmediars-srcplatformwindowsmediars",
+					"text": "Now Playing & Media Controls (src/media.rs, src/platform/windows/media.rs)",
+					"level": 3
+				},
+				{
+					"id": "text-from-screen-srcscreen_ocrrs-srcplatformwindowsregion_selectrs-srcplatformwindowsocrrs",
+					"text": "Text from Screen (src/screen_ocr.rs, src/platform/windows/region_select.rs, src/platform/windows/ocr.rs)",
+					"level": 3
+				},
+				{
+					"id": "all-colours-palette-srccolor_paletters-srcevalcolorrs",
+					"text": "All Colours Palette (src/color_palette.rs, src/eval/color.rs)",
+					"level": 3
+				},
+				{
+					"id": "colour-finder--eyedropper-srccolor_pickerrs-srcplatformwindowscolorsrs",
+					"text": "Colour Finder / Eyedropper (src/color_picker.rs, src/platform/windows/colors.rs)",
+					"level": 3
+				},
+				{
+					"id": "named-notes-scratchpad-srcnotesrs",
+					"text": "Named Notes Scratchpad (src/notes.rs)",
+					"level": 3
+				},
+				{
+					"id": "patch-notes-changelogmd-srcpatch_notesrs",
+					"text": "Patch Notes (CHANGELOG.md, src/patch_notes.rs)",
+					"level": 3
+				},
+				{
+					"id": "missing-linux-dependencies-srcplatformlinuxdepsrs",
+					"text": "Missing Linux Dependencies (src/platform/linux/deps.rs)",
+					"level": 3
+				},
+				{
+					"id": "discoverable-commands",
+					"text": "Discoverable Commands",
+					"level": 3
+				},
+				{
+					"id": "system-extras",
+					"text": "System Extras",
+					"level": 3
+				},
+				{
+					"id": "clipboard-history--privacy",
+					"text": "Clipboard History & Privacy",
+					"level": 2
+				},
+				{
+					"id": "start-menu-filtering--file-search",
+					"text": "Start Menu Filtering & File Search",
+					"level": 2
+				},
+				{
+					"id": "3-tier-start-menu-classification-srccatalogrs",
+					"text": "3-Tier Start Menu Classification (src/catalog.rs)",
+					"level": 3
+				},
+				{
+					"id": "background-file-search-srcfile_indexrs",
+					"text": "Background File Search (src/file_index.rs)",
+					"level": 3
+				},
+				{
+					"id": "direct-path-browsing--file-actions-srcpath_browsers",
+					"text": "Direct Path Browsing & File Actions (src/path_browse.rs)",
+					"level": 3
+				},
+				{
+					"id": "architecture",
+					"text": "Architecture",
+					"level": 2
+				},
+				{
+					"id": "memory--lifecycle",
+					"text": "Memory & lifecycle",
+					"level": 3
+				},
+				{
+					"id": "rune-specifics--tooling",
+					"text": "Rune Specifics & Tooling",
+					"level": 2
+				},
+				{
+					"id": "verification--testing",
+					"text": "Verification & Testing",
+					"level": 2
+				},
+				{
+					"id": "manual-windows-checklist",
+					"text": "Manual Windows Checklist",
+					"level": 2
+				},
+				{
+					"id": "known-limitations",
+					"text": "Known Limitations",
+					"level": 2
+				},
+				{
+					"id": "licence",
+					"text": "Licence",
+					"level": 2
+				}
+			]
+		}
+	]
+}

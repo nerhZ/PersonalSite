@@ -1,8 +1,74 @@
 <script lang="ts">
 	import type { ReadmeHeading } from '../readmes';
 
-	let { headings }: { headings: ReadmeHeading[] } = $props();
+	interface TocNode extends ReadmeHeading {
+		children: TocNode[];
+	}
+
+	let {
+		headings,
+		title = 'contents',
+		ariaLabel = 'README sections',
+		eyebrowHref = '',
+		eyebrowLabel = ''
+	}: {
+		headings: ReadmeHeading[];
+		title?: string;
+		ariaLabel?: string;
+		eyebrowHref?: string;
+		eyebrowLabel?: string;
+	} = $props();
+
+	function buildTree(items: ReadmeHeading[]): TocNode[] {
+		const root: TocNode[] = [];
+		const stack: TocNode[] = [];
+		for (const item of items) {
+			const node: TocNode = { ...item, children: [] };
+			while (stack.length > 0 && stack[stack.length - 1].level >= node.level) {
+				stack.pop();
+			}
+			if (stack.length === 0) {
+				root.push(node);
+			} else {
+				stack[stack.length - 1].children.push(node);
+			}
+			stack.push(node);
+		}
+		return root;
+	}
+
+	function tocLabel(text: string): string {
+		let label = text.trim();
+		let previous = '';
+		while (label && label !== previous) {
+			previous = label;
+			label = label
+				.replace(
+					/\s*\([^()]*\.(?:rs|toml|md|json|nsi|ps1|sh|css|svelte|ts|js|txt|ya?ml|lock)\b[^()]*\)\s*$/i,
+					''
+				)
+				.trim();
+		}
+		return label || text;
+	}
+
 	let activeId = $state('');
+	let tocTree = $derived(buildTree(headings));
+	let activePath = $derived.by(() => {
+		const path = new Set<string>();
+		if (!activeId) return path;
+		const index = headings.findIndex((heading) => heading.id === activeId);
+		if (index === -1) return path;
+		path.add(activeId);
+		let level = headings[index].level;
+		for (let i = index - 1; i >= 0 && level > 2; i -= 1) {
+			if (headings[i].level < level) {
+				path.add(headings[i].id);
+				level = headings[i].level;
+			}
+		}
+		return path;
+	});
 	let pinnedId = '';
 	let programmaticScroll = false;
 	let settleTimer = 0;
@@ -167,38 +233,52 @@
 	});
 </script>
 
-{#snippet tocLinks()}
-	<ul class="readme-toc-links">
-		{#each headings as heading (heading.id)}
+{#snippet tocList(nodes: TocNode[], nested: boolean)}
+	<ul class="readme-toc-links" class:readme-toc-children={nested}>
+		{#each nodes as heading (heading.id)}
 			<li>
 				<a
 					href={`#${heading.id}`}
 					class={`depth-${heading.level}`}
+					class:active-branch={activePath.has(heading.id) && activeId !== heading.id}
 					title={heading.text}
 					aria-current={activeId === heading.id ? 'location' : undefined}
 					onclick={(event) => handleTocClick(event, heading)}
 				>
-					<span class="readme-toc-label">{heading.text}</span>
+					<span class="readme-toc-label">{tocLabel(heading.text)}</span>
 				</a>
+				{#if heading.children.length > 0}
+					{@render tocList(heading.children, true)}
+				{/if}
 			</li>
 		{/each}
 	</ul>
 {/snippet}
 
+{#snippet tocPanel()}
+	{#if eyebrowHref && eyebrowLabel}
+		<a class="readme-toc-eyebrow" href={eyebrowHref}>
+			<span aria-hidden="true">←</span>
+			<span>{eyebrowLabel}</span>
+		</a>
+	{/if}
+	<a
+		class="readme-toc-title"
+		href="#main-content"
+		title="Back to top"
+		aria-label="Back to top"
+		onclick={handleTopClick}>{title}</a
+	>
+	{@render tocList(tocTree, false)}
+{/snippet}
+
 {#if headings.length > 0}
-	<nav class="readme-toc-rail" aria-label="README sections">
+	<nav class="readme-toc-rail" aria-label={ariaLabel}>
 		<div class="readme-toc-panel">
-			<a
-				class="readme-toc-title"
-				href="#main-content"
-				title="Back to top"
-				aria-label="Back to top"
-				onclick={handleTopClick}>contents</a
-			>
-			{@render tocLinks()}
+			{@render tocPanel()}
 		</div>
 	</nav>
-	<nav class="readme-toc-slim" aria-label="README sections">
+	<nav class="readme-toc-slim" aria-label={ariaLabel}>
 		<div class="readme-toc-slim-ticks">
 			{#each headings as heading (heading.id)}
 				<a
@@ -213,21 +293,20 @@
 		</div>
 		<div class="readme-toc-flyout">
 			<div class="readme-toc-flyout-panel">
-				<a
-					class="readme-toc-title"
-					href="#main-content"
-					title="Back to top"
-					aria-label="Back to top"
-					onclick={handleTopClick}>contents</a
-				>
-				{@render tocLinks()}
+				{@render tocPanel()}
 			</div>
 		</div>
 	</nav>
 	<details class="readme-toc-inline">
 		<summary>Contents</summary>
-		<nav aria-label="README sections">
-			{@render tocLinks()}
+		<nav aria-label={ariaLabel}>
+			{#if eyebrowHref && eyebrowLabel}
+				<a class="readme-toc-eyebrow" href={eyebrowHref}>
+					<span aria-hidden="true">←</span>
+					<span>{eyebrowLabel}</span>
+				</a>
+			{/if}
+			{@render tocList(tocTree, false)}
 		</nav>
 	</details>
 {/if}
@@ -236,6 +315,29 @@
 	.readme-toc-rail,
 	.readme-toc-slim {
 		display: none;
+	}
+
+	.readme-toc-eyebrow {
+		display: flex;
+		align-items: center;
+		gap: 0.3rem;
+		margin-bottom: 0.3rem;
+		padding: 0.15rem 0.55rem;
+		color: var(--link);
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		text-decoration: none;
+	}
+
+	.readme-toc-eyebrow:hover {
+		color: var(--link-hover);
+		text-decoration: underline;
+	}
+
+	.readme-toc-eyebrow:focus-visible {
+		border-radius: 3px;
+		outline: 2px solid var(--term-green);
+		outline-offset: 2px;
 	}
 
 	.readme-toc-title {
@@ -309,8 +411,20 @@
 		list-style: none;
 	}
 
-	.readme-toc-inline .readme-toc-links {
+	.readme-toc-inline nav > .readme-toc-links {
 		padding-top: 0.35rem;
+	}
+
+	.readme-toc-inline .readme-toc-eyebrow {
+		margin: 0.35rem 0.45rem 0;
+		padding: 0.15rem 0;
+	}
+
+	.readme-toc-children {
+		gap: 0.05rem;
+		margin: 0.15rem 0 0.25rem 0.35rem;
+		padding-left: 0.5rem;
+		border-left: 1px solid var(--border);
 	}
 
 	.readme-toc-links a {
@@ -346,6 +460,29 @@
 		color: var(--fg);
 	}
 
+	.readme-toc-links a.depth-2 {
+		padding-top: 0.34rem;
+		padding-bottom: 0.34rem;
+		color: var(--fg);
+		font-weight: 600;
+	}
+
+	.readme-toc-links .readme-toc-children a {
+		padding-top: 0.24rem;
+		padding-bottom: 0.24rem;
+		color: var(--term-muted);
+		font-size: 0.68rem;
+		font-weight: 400;
+	}
+
+	.readme-toc-links .readme-toc-children a:hover {
+		color: var(--fg);
+	}
+
+	.readme-toc-links .readme-toc-children .readme-toc-children a {
+		font-size: 0.65rem;
+	}
+
 	.readme-toc-links a[aria-current='location'] {
 		background: rgba(151, 219, 174, 0.08);
 		color: var(--fg);
@@ -356,12 +493,13 @@
 		color: var(--term-green);
 	}
 
-	.readme-toc-links .depth-3 {
-		padding-left: 0.75rem;
+	.readme-toc-links a.active-branch {
+		color: var(--fg);
+		font-weight: 600;
 	}
 
-	.readme-toc-links .depth-4 {
-		padding-left: 1.15rem;
+	.readme-toc-links a.active-branch::before {
+		color: var(--muted);
 	}
 
 	@media (min-width: 1200px) {

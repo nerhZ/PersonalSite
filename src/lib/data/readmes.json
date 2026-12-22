@@ -1,6 +1,94 @@
 {
-	"syncedAt": "2026-12-22T02:45:55.488Z",
+	"syncedAt": "2026-12-22T18:31:24.989Z",
 	"projects": [
+		{
+			"slug": "runecall",
+			"name": "Runecall",
+			"description": "A fast, keyboard-first Windows & Linux launcher and everyday utility belt, built in Rust with Rune. Launch apps, switch windows, search clipboard history, run custom commands, and get instant answers for math, weather, and currency - all from one hotkey.",
+			"url": "https://github.com/nerhZ/Runecall",
+			"homepage": null,
+			"language": "Rust",
+			"topics": [],
+			"stars": 1,
+			"pushedAt": "2026-12-22T18:08:52Z",
+			"pinned": true,
+			"latestRelease": {
+				"tag": "v0.10.1",
+				"url": "https://github.com/nerhZ/Runecall/releases/tag/v0.10.1",
+				"beta": true
+			},
+			"headings": [
+				{
+					"id": "highlights",
+					"text": "Highlights",
+					"level": 2
+				},
+				{
+					"id": "themes",
+					"text": "Themes",
+					"level": 2
+				},
+				{
+					"id": "quick-start",
+					"text": "Quick Start",
+					"level": 2
+				},
+				{
+					"id": "linux-dependencies",
+					"text": "Linux dependencies",
+					"level": 4
+				},
+				{
+					"id": "everyday-shortcuts",
+					"text": "Everyday Shortcuts",
+					"level": 2
+				},
+				{
+					"id": "quick-examples",
+					"text": "Quick Examples",
+					"level": 2
+				},
+				{
+					"id": "documentation",
+					"text": "Documentation",
+					"level": 2
+				},
+				{
+					"id": "licence",
+					"text": "Licence",
+					"level": 2
+				}
+			]
+		},
+		{
+			"slug": "pokeremote",
+			"name": "PokeRemote",
+			"description": "Svelte-based full-featured PokéDex w/ PokéAPI. Provides searching, details, team building and more! Accessible from https://nerhz.github.io/PokeRemote/",
+			"url": "https://github.com/nerhZ/PokeRemote",
+			"homepage": "https://nerhz.github.io/PokeRemote/",
+			"language": "Svelte",
+			"topics": [
+				"pokeapi",
+				"pokedex",
+				"pokemon"
+			],
+			"stars": 0,
+			"pushedAt": "2026-12-22T17:37:36Z",
+			"pinned": true,
+			"latestRelease": null,
+			"headings": [
+				{
+					"id": "features",
+					"text": "Features",
+					"level": 2
+				},
+				{
+					"id": "dev",
+					"text": "Dev",
+					"level": 2
+				}
+			]
+		},
 		{
 			"slug": "personalsite",
 			"name": "PersonalSite",
@@ -14,7 +102,7 @@
 				"personal-website"
 			],
 			"stars": 0,
-			"pushedAt": "2026-12-22T02:35:32Z",
+			"pushedAt": "2026-12-22T17:02:25Z",
 			"pinned": false,
 			"latestRelease": null,
 			"headings": [
@@ -61,60 +149,6 @@
 				{
 					"id": "deployment",
 					"text": "Deployment",
-					"level": 2
-				}
-			]
-		},
-		{
-			"slug": "runecall",
-			"name": "Runecall",
-			"description": "A fast, keyboard-first Windows & Linux launcher and everyday utility belt, built in Rust with Rune. Launch apps, switch windows, search clipboard history, run custom commands, and get instant answers for math, weather, and currency - all from one hotkey.",
-			"url": "https://github.com/nerhZ/Runecall",
-			"homepage": null,
-			"language": "Rust",
-			"topics": [],
-			"stars": 1,
-			"pushedAt": "2026-12-21T23:53:05Z",
-			"pinned": true,
-			"latestRelease": {
-				"tag": "v0.9.0",
-				"url": "https://github.com/nerhZ/Runecall/releases/tag/v0.9.0",
-				"beta": true
-			},
-			"headings": [
-				{
-					"id": "highlights",
-					"text": "Highlights",
-					"level": 2
-				},
-				{
-					"id": "quick-start",
-					"text": "Quick Start",
-					"level": 2
-				},
-				{
-					"id": "linux-dependencies",
-					"text": "Linux dependencies",
-					"level": 4
-				},
-				{
-					"id": "everyday-shortcuts",
-					"text": "Everyday Shortcuts",
-					"level": 2
-				},
-				{
-					"id": "quick-examples",
-					"text": "Quick Examples",
-					"level": 2
-				},
-				{
-					"id": "documentation",
-					"text": "Documentation",
-					"level": 2
-				},
-				{
-					"id": "licence",
-					"text": "Licence",
 					"level": 2
 				}
 			]
@@ -181,31 +215,6 @@
 				{
 					"id": "credits",
 					"text": "Credits",
-					"level": 2
-				}
-			]
-		},
-		{
-			"slug": "pokeremote",
-			"name": "PokeRemote",
-			"description": "Svelte-based PokeAPI passion project. Provides searching, details, team building and more! Accessible from https://nerhz.github.io/PokeRemote/",
-			"url": "https://github.com/nerhZ/PokeRemote",
-			"homepage": "https://nerhz.github.io/PokeRemote/",
-			"language": "Svelte",
-			"topics": [],
-			"stars": 0,
-			"pushedAt": "2026-12-15T15:20:25Z",
-			"pinned": true,
-			"latestRelease": null,
-			"headings": [
-				{
-					"id": "features",
-					"text": "Features",
-					"level": 2
-				},
-				{
-					"id": "dev",
-					"text": "Dev",
 					"level": 2
 				}
 			]
