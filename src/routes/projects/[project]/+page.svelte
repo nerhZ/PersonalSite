@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Component } from 'svelte';
 	import { formatDateTime, formatMonthYear } from '../../../lib/format';
+	import ReadmeToc from '../../../lib/components/ReadmeToc.svelte';
 	import { languageColor } from '../../../lib/projects';
 	import { site } from '../../../lib/site';
 	import type { PageProps } from './$types';
@@ -101,6 +102,8 @@
 		<a href={project.url} target="_blank" rel="noopener noreferrer">Source ↗</a>
 	</div>
 </header>
+
+<ReadmeToc headings={project.headings} />
 
 {#if Readme}
 	<div class="prose readme-prose">

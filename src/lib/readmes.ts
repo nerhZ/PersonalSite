@@ -1,8 +1,28 @@
 import manifest from './data/readmes.json';
 import { normalizeProject, projectSlug, type Project } from './projects';
 
+export interface ReadmeHeading {
+	id: string;
+	text: string;
+	level: number;
+}
+
 export interface ReadmeProject extends Project {
 	slug: string;
+	headings: ReadmeHeading[];
+}
+
+function normalizeHeadings(value: unknown): ReadmeHeading[] {
+	if (!Array.isArray(value)) return [];
+	return value.flatMap((entry) => {
+		if (!entry || typeof entry !== 'object') return [];
+		const raw = entry as Record<string, unknown>;
+		if (typeof raw.id !== 'string' || raw.id.trim() === '') return [];
+		if (typeof raw.text !== 'string' || raw.text.trim() === '') return [];
+		const level =
+			typeof raw.level === 'number' && raw.level >= 2 && raw.level <= 4 ? raw.level : 2;
+		return [{ id: raw.id.trim(), text: raw.text.trim(), level }];
+	});
 }
 
 const rawManifest = manifest as { projects?: unknown };
@@ -16,7 +36,7 @@ const readmeProjects: ReadmeProject[] = Array.isArray(rawManifest.projects)
 				typeof raw.slug === 'string' && raw.slug.trim() !== ''
 					? raw.slug.trim()
 					: projectSlug(project.name);
-			return [{ ...project, slug }];
+			return [{ ...project, slug, headings: normalizeHeadings(raw.headings) }];
 		})
 	: [];
 

@@ -18,7 +18,10 @@ games, project refresh, and blinking cursors run entirely in the browser.
   is bundled, cached, or live, plus a manual Refresh button; "Updated" times are relative with
   exact-date tooltips
 - Project names open embedded README pages at `/projects/<slug>`, mirrored from GitHub during sync
-  and rendered with the site's Markdown styles while keeping `Source ↗` external
+  and rendered with the site's Markdown styles while keeping `Source ↗` external. README pages
+  include a heading table of contents: a left-side rail on wide screens, a slim tick rail with
+  hover/focus flyout and compact icon navigation at medium widths, and a collapsible Contents panel
+  on smaller screens, with scroll-spy highlighting.
 - Automatic GitHub "Live site" links via `homepage` / `has_pages`, with the current site repo shown
   disabled as "Live site · already here"
 - "Download latest" links to the latest GitHub release for pinned projects with a release, showing
@@ -85,6 +88,7 @@ src/
       Popover.svelte           reusable hover/focus popover
       PostList.svelte          shared post listing on home and /blog
       ProjectList.svelte       project cards, pinned badges, filters, sync status, live/release links
+      ReadmeToc.svelte         README heading table of contents rail, slim flyout, and mobile disclosure
       SnakeGame.svelte         canvas Snake game
       Terminal.svelte          interactive /terminal shell
     templates/
@@ -222,8 +226,9 @@ bun run sync:projects
 4. writes `src/lib/data/projects.json`, sorted by `pushedAt` descending, which is committed and
    imported at build time, with `"pinned": true` on each cached entry;
 5. fetches READMEs for all public non-fork repos, rewrites relative image/link paths to GitHub raw
-   and blob URLs, strips the leading H1 and unsafe HTML, and writes mirrored markdown to
-   `src/lib/data/readmes/<slug>.md` plus project metadata to `src/lib/data/readmes.json`.
+   and blob URLs, strips the leading H1 and unsafe HTML, extracts `h2`-`h4` heading metadata, and
+   writes mirrored markdown to `src/lib/data/readmes/<slug>.md` plus project metadata and headings
+   to `src/lib/data/readmes.json`.
 
 The build reads only the cached JSON and mirrored markdown, so it works offline and is not
 rate-limited. Run `bun run sync:projects` and commit the updated data when pinned repos, metadata,

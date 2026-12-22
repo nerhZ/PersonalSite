@@ -16,7 +16,54 @@
 			"stars": 0,
 			"pushedAt": "2026-12-22T02:35:32Z",
 			"pinned": false,
-			"latestRelease": null
+			"latestRelease": null,
+			"headings": [
+				{
+					"id": "features",
+					"text": "Features",
+					"level": 2
+				},
+				{
+					"id": "tech-stack",
+					"text": "Tech stack",
+					"level": 2
+				},
+				{
+					"id": "project-structure",
+					"text": "Project structure",
+					"level": 2
+				},
+				{
+					"id": "development",
+					"text": "Development",
+					"level": 2
+				},
+				{
+					"id": "pages-and-feature-flags",
+					"text": "Pages and feature flags",
+					"level": 2
+				},
+				{
+					"id": "page-transitions",
+					"text": "Page transitions",
+					"level": 2
+				},
+				{
+					"id": "pinned-projects-and-live-refresh",
+					"text": "Pinned projects and live refresh",
+					"level": 2
+				},
+				{
+					"id": "writing-a-post",
+					"text": "Writing a post",
+					"level": 2
+				},
+				{
+					"id": "deployment",
+					"text": "Deployment",
+					"level": 2
+				}
+			]
 		},
 		{
 			"slug": "runecall",
@@ -33,7 +80,44 @@
 				"tag": "v0.9.0",
 				"url": "https://github.com/nerhZ/Runecall/releases/tag/v0.9.0",
 				"beta": true
-			}
+			},
+			"headings": [
+				{
+					"id": "highlights",
+					"text": "Highlights",
+					"level": 2
+				},
+				{
+					"id": "quick-start",
+					"text": "Quick Start",
+					"level": 2
+				},
+				{
+					"id": "linux-dependencies",
+					"text": "Linux dependencies",
+					"level": 4
+				},
+				{
+					"id": "everyday-shortcuts",
+					"text": "Everyday Shortcuts",
+					"level": 2
+				},
+				{
+					"id": "quick-examples",
+					"text": "Quick Examples",
+					"level": 2
+				},
+				{
+					"id": "documentation",
+					"text": "Documentation",
+					"level": 2
+				},
+				{
+					"id": "licence",
+					"text": "Licence",
+					"level": 2
+				}
+			]
 		},
 		{
 			"slug": "windowsaudioswitcher",
@@ -57,7 +141,49 @@
 				"tag": "v2.6.0",
 				"url": "https://github.com/nerhZ/WindowsAudioSwitcher/releases/tag/v2.6.0",
 				"beta": false
-			}
+			},
+			"headings": [
+				{
+					"id": "why-was-it-built",
+					"text": "Why was it built?",
+					"level": 2
+				},
+				{
+					"id": "app-features",
+					"text": "App Features",
+					"level": 2
+				},
+				{
+					"id": "ultra-lightweight-native-win32",
+					"text": "Ultra-Lightweight Native Win32",
+					"level": 3
+				},
+				{
+					"id": "codebase",
+					"text": "Codebase",
+					"level": 2
+				},
+				{
+					"id": "tech-stack",
+					"text": "Tech-stack",
+					"level": 3
+				},
+				{
+					"id": "building",
+					"text": "Building",
+					"level": 3
+				},
+				{
+					"id": "versioning",
+					"text": "Versioning",
+					"level": 3
+				},
+				{
+					"id": "credits",
+					"text": "Credits",
+					"level": 2
+				}
+			]
 		},
 		{
 			"slug": "pokeremote",
@@ -70,7 +196,19 @@
 			"stars": 0,
 			"pushedAt": "2026-12-15T15:20:25Z",
 			"pinned": true,
-			"latestRelease": null
+			"latestRelease": null,
+			"headings": [
+				{
+					"id": "features",
+					"text": "Features",
+					"level": 2
+				},
+				{
+					"id": "dev",
+					"text": "Dev",
+					"level": 2
+				}
+			]
 		},
 		{
 			"slug": "localcloud",
@@ -87,7 +225,29 @@
 			"stars": 0,
 			"pushedAt": "2026-06-23T12:56:52Z",
 			"pinned": true,
-			"latestRelease": null
+			"latestRelease": null,
+			"headings": [
+				{
+					"id": "local-cloud-storage-solution-built-with-sveltekitdockerpostgres",
+					"text": "Local Cloud Storage Solution built with SvelteKit/Docker/Postgres",
+					"level": 2
+				},
+				{
+					"id": "functionality",
+					"text": "Functionality",
+					"level": 3
+				},
+				{
+					"id": "technologies-used",
+					"text": "Technologies Used",
+					"level": 3
+				},
+				{
+					"id": "getting-started",
+					"text": "Getting Started",
+					"level": 3
+				}
+			]
 		}
 	]
 }

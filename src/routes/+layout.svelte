@@ -37,10 +37,29 @@
 	});
 
 	const navItems = [
-		{ href: '/projects', label: 'Projects' },
-		{ href: '/terminal', label: 'Terminal' },
-		{ href: '/arcade', label: 'Arcade' },
-		{ href: '/site', label: 'Site' }
+		{
+			href: '/projects',
+			label: 'Projects',
+			icon: ['M2.5 4.5h4l1.3 1.5h5.7v6.5h-11z']
+		},
+		{
+			href: '/terminal',
+			label: 'Terminal',
+			icon: ['M3 5l3 3-3 3', 'M8 11h5']
+		},
+		{
+			href: '/arcade',
+			label: 'Arcade',
+			icon: [
+				'M5.3 5.5h5.4a3 3 0 0 1 2.9 3.8l-.6 2.1a1.4 1.4 0 0 1-2.5.5L9.5 11h-3l-1 1.4a1.4 1.4 0 0 1-2.5-.5l-.6-2.1a3 3 0 0 1 2.9-3.8Z',
+				'M5.5 8v2M4.5 9h2M10.5 8.3h.01M12 9.3h.01'
+			]
+		},
+		{
+			href: '/site',
+			label: 'Site',
+			icon: ['M5.5 5.5 2.5 8l3 2.5M10.5 5.5l3 2.5-3 2.5M8.8 4.5l-1.6 7']
+		}
 	];
 
 	const rawPathname = $derived(page.url.pathname);
@@ -208,7 +227,12 @@
 	<meta name="theme-color" content="#0e0d0c" />
 </svelte:head>
 
-<div class="terminal-screen" class:terminal-page={isTerminal} class:not-found-page={isNotFound}>
+<div
+	class="terminal-screen"
+	class:terminal-page={isTerminal}
+	class:not-found-page={isNotFound}
+	class:has-readme-toc={readmeProject !== undefined && readmeProject.headings.length > 0}
+>
 	<a class="skip-link" href="#main-content">Skip to content</a>
 	<div class="transition-scanline" class:active={scanlineActive} aria-hidden="true"></div>
 
@@ -247,12 +271,50 @@
 				>
 				<div class="terminal-nav-links">
 					{#each navItems as item (item.href)}
-						<a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
-							{item.label}
+						<a
+							href={item.href}
+							aria-current={isCurrent(item.href) ? 'page' : undefined}
+							aria-label={item.label}
+							title={item.label}
+						>
+							<span class="terminal-nav-icon" aria-hidden="true">
+								<svg
+									viewBox="0 0 16 16"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.4"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									{#each item.icon as path (path)}
+										<path d={path} />
+									{/each}
+								</svg>
+							</span>
+							<span class="terminal-nav-label">{item.label}</span>
 						</a>
 					{/each}
 					{#if site.showBlog}
-						<a href="/blog" aria-current={isCurrent('/blog') ? 'page' : undefined}>Blog</a>
+						<a
+							href="/blog"
+							aria-current={isCurrent('/blog') ? 'page' : undefined}
+							aria-label="Blog"
+							title="Blog"
+						>
+							<span class="terminal-nav-icon" aria-hidden="true">
+								<svg
+									viewBox="0 0 16 16"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.4"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path d="M3 13h10M4.5 10.5 11 4l1.5 1.5-6.5 6.5H4.5z" />
+								</svg>
+							</span>
+							<span class="terminal-nav-label">Blog</span>
+						</a>
 					{/if}
 				</div>
 			</nav>

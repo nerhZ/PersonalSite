@@ -17,6 +17,12 @@
 	--rail-width: 8.75rem;
 	--rail-gap: 2.5rem;
 	--rail-total: calc(var(--content-width) + var(--rail-gap) + var(--rail-width));
+	--rail-slim-width: 2.25rem;
+	--rail-slim-gap: 1rem;
+	--readme-total: calc(var(--content-width) + (var(--rail-width) + var(--rail-gap)) * 2);
+	--readme-total-slim: calc(
+		var(--content-width) + (var(--rail-slim-width) + var(--rail-slim-gap)) * 2
+	);
 	--page-gutter: 1.5rem;
 	--safe-top: env(safe-area-inset-top, 0px);
 	--safe-right: env(safe-area-inset-right, 0px);
@@ -255,6 +261,134 @@ html.modal-open .page-header h1::after {
 	outline: none;
 }
 
+@media (min-width: 1200px) {
+	.terminal-screen.has-readme-toc .screen-body {
+		max-width: calc(var(--readme-total) + var(--page-gutter) * 2);
+		margin-left: max(
+			0px,
+			calc((100vw - (var(--readme-total) + var(--page-gutter) * 2)) / 2)
+		);
+	}
+
+	.terminal-screen.has-readme-toc .screen-main {
+		margin-left: calc(var(--rail-width) + var(--rail-gap));
+	}
+
+	.terminal-screen.has-readme-toc .terminal-rail {
+		right: calc(
+			max(var(--page-gutter), calc((100vw - var(--readme-total)) / 2)) -
+				(100vw - 100%)
+		);
+	}
+}
+
+@media (min-width: 1000px) and (max-width: 1199.98px) {
+	.terminal-screen.has-readme-toc .screen-body {
+		max-width: calc(var(--readme-total-slim) + var(--page-gutter) * 2);
+		margin-left: max(
+			0px,
+			calc((100vw - (var(--readme-total-slim) + var(--page-gutter) * 2)) / 2)
+		);
+	}
+
+	.terminal-screen.has-readme-toc .screen-main {
+		margin-left: calc(var(--rail-slim-width) + var(--rail-slim-gap));
+	}
+
+	.terminal-screen.has-readme-toc .terminal-rail {
+		right: calc(
+			max(var(--page-gutter), calc((100vw - var(--readme-total-slim)) / 2)) -
+				(100vw - 100%)
+		);
+		width: var(--rail-slim-width);
+		align-items: center;
+	}
+
+	.terminal-screen.has-readme-toc .terminal-nav {
+		gap: 0.25rem;
+		padding: 0.55rem 0;
+	}
+
+	.terminal-screen.has-readme-toc .terminal-nav-brand {
+		justify-content: center;
+		margin-bottom: 0.25rem;
+		padding: 0.15rem 0 0.5rem;
+		font-size: 0;
+		line-height: 1;
+	}
+
+	.terminal-screen.has-readme-toc .terminal-nav-brand::before {
+		content: '~';
+		color: var(--fg);
+		font-family: var(--font-mono);
+		font-size: 0.85rem;
+		font-weight: 600;
+	}
+
+	.terminal-screen.has-readme-toc .terminal-nav-links {
+		align-items: center;
+		width: 100%;
+	}
+
+	.terminal-screen.has-readme-toc .terminal-nav-links a {
+		justify-content: center;
+		width: 100%;
+		padding: 0.35rem 0;
+	}
+
+	.terminal-screen.has-readme-toc .terminal-nav-links a::before {
+		display: none;
+	}
+
+	.terminal-screen.has-readme-toc .terminal-nav-label {
+		display: none;
+	}
+
+	.terminal-screen.has-readme-toc .terminal-nav-icon {
+		display: block;
+		width: 1rem;
+		height: 1rem;
+	}
+
+	.terminal-screen.has-readme-toc .terminal-nav-icon svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	.terminal-screen.has-readme-toc .terminal-meta {
+		display: none;
+	}
+}
+
+@media (min-width: 768px) and (max-width: 999.98px) {
+	.terminal-screen.has-readme-toc .screen-body {
+		max-width: calc(
+			var(--content-width) + var(--rail-slim-width) + var(--rail-slim-gap) + 2rem
+		);
+		margin-right: 0;
+		margin-left: max(
+			0px,
+			calc(
+				(
+						100vw -
+							(
+								var(--content-width) + var(--rail-slim-width) + var(--rail-slim-gap) +
+									2rem
+							)
+					) /
+					2
+			)
+		);
+		padding-right: calc(1rem + var(--safe-right));
+		padding-left: calc(1rem + var(--safe-left) + var(--rail-slim-width) + var(--rail-slim-gap));
+	}
+
+	.terminal-screen.has-readme-toc .screen-main {
+		margin: 0;
+	}
+}
+
 .terminal-screen.not-found-page .screen-body {
 	display: flex;
 }
@@ -443,6 +577,10 @@ html.modal-open .page-header h1::after {
 	display: flex;
 	flex-direction: column;
 	gap: 0.15rem;
+}
+
+.terminal-nav-icon {
+	display: none;
 }
 
 .terminal-nav-links a {
@@ -1255,6 +1393,12 @@ html.modal-open .page-header h1::after {
 	vertical-align: top;
 }
 
+.readme-prose h2,
+.readme-prose h3,
+.readme-prose h4 {
+	scroll-margin-top: calc(4.5rem + var(--safe-top));
+}
+
 .prose hr {
 	border: 0;
 	border-top: 1px solid var(--border);
@@ -1523,7 +1667,7 @@ html.modal-open .page-header h1::after {
 	}
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 999.98px) {
 	.screen-body {
 		max-width: calc(var(--content-width) + 2rem);
 		padding: 1.75rem calc(1rem + var(--safe-right)) calc(6.5rem + var(--safe-bottom))
