@@ -1,9 +1,15 @@
-import { normalizeProject, safeUrl, type Project } from './projects';
+import {
+	isBetaReleaseTag,
+	normalizeProject,
+	safeUrl,
+	type LatestRelease,
+	type Project
+} from './projects';
 import { site } from './site';
 
 const GITHUB_USERNAME = site.github.split('/').filter(Boolean).at(-1) ?? 'nerhZ';
 const API_URL = `https://api.github.com/users/${GITHUB_USERNAME}/repos?per_page=100&sort=pushed&direction=desc`;
-const CACHE_KEY = 'lymbery:github-projects:v4';
+const CACHE_KEY = 'lymbery:github-projects:v5';
 const CACHE_TTL_MS = 15 * 60 * 1000;
 
 export interface GitHubRepo {
@@ -19,6 +25,13 @@ export interface GitHubRepo {
 	has_pages?: boolean;
 	private?: boolean;
 	visibility?: string | null;
+}
+
+interface GitHubRelease {
+	tag_name?: string;
+	html_url?: string;
+	draft?: boolean;
+	prerelease?: boolean;
 }
 
 interface CacheEntry {
@@ -79,6 +92,39 @@ export function normalizeGitHubRepo(repo: GitHubRepo): Project | null {
 	};
 }
 
+function latestReleaseFromReleases(data: unknown): LatestRelease | null {
+	if (!Array.isArray(data)) return null;
+	for (const item of data) {
+		if (!item || typeof item !== 'object') continue;
+		const release = item as GitHubRelease;
+		if (release.draft) continue;
+		const tag = typeof release.tag_name === 'string' ? release.tag_name.trim() : '';
+		if (!tag) continue;
+		const url = safeUrl(release.html_url);
+		if (!url) continue;
+		return {
+			tag,
+			url,
+			beta: release.prerelease === true || isBetaReleaseTag(tag)
+		};
+	}
+	return null;
+}
+
+async function loadLatestRelease(name: string): Promise<LatestRelease | null | 'error'> {
+	try {
+		const response = await fetch(
+			`https://api.github.com/repos/${GITHUB_USERNAME}/${encodeURIComponent(name)}/releases?per_page=10`,
+			{ headers: { Accept: 'application/vnd.github+json' } }
+		);
+		if (!response.ok) return 'error';
+		const data: unknown = await response.json();
+		return latestReleaseFromReleases(data);
+	} catch {
+		return 'error';
+	}
+}
+
 export function mergeProjects(initial: Project[], fetched: Project[]): Project[] {
 	if (fetched.length === 0) return initial;
 
@@ -98,7 +144,7 @@ export function mergeProjects(initial: Project[], fetched: Project[]): Project[]
 			merged.push({
 				...fresh,
 				pinned: pinnedNames.has(project.name.toLowerCase()),
-				latestRelease: project.latestRelease ?? null
+				latestRelease: fresh.latestRelease
 			});
 		}
 	}
@@ -151,7 +197,7 @@ function writeCache(projects: Project[]): number {
 	return fetchedAt;
 }
 
-async function loadFreshProjects(): Promise<FreshProjects> {
+async function loadFreshProjects(initial: Project[]): Promise<FreshProjects> {
 	const response = await fetch(API_URL, {
 		headers: { Accept: 'application/vnd.github+json' }
 	});
@@ -173,8 +219,34 @@ async function loadFreshProjects(): Promise<FreshProjects> {
 		throw new Error('GitHub returned no public projects');
 	}
 
-	const fetchedAt = writeCache(projects);
-	return { projects, fetchedAt };
+	const initialByName = new Map(
+		initial.map((project) => [project.name.toLowerCase(), project])
+	);
+	const pinnedNames = new Set(
+		initial
+			.filter((project) => project.pinned)
+			.map((project) => project.name.toLowerCase())
+	);
+	const pinnedProjects = projects.filter((project) => pinnedNames.has(project.name.toLowerCase()));
+	const releases = new Map(
+		await Promise.all(
+			pinnedProjects.map(
+				async (project) =>
+					[project.name.toLowerCase(), await loadLatestRelease(project.name)] as const
+			)
+		)
+	);
+	const projectsWithReleases = projects.map((project) => {
+		const key = project.name.toLowerCase();
+		const release = releases.get(key);
+		if (release === undefined) return project;
+		const latestRelease =
+			release === 'error' ? (initialByName.get(key)?.latestRelease ?? null) : release;
+		return { ...project, latestRelease };
+	});
+
+	const fetchedAt = writeCache(projectsWithReleases);
+	return { projects: projectsWithReleases, fetchedAt };
 }
 
 export async function fetchLiveProjects(
@@ -197,7 +269,7 @@ export async function fetchLiveProjects(
 			}
 		}
 
-		inflight ??= loadFreshProjects().finally(() => {
+		inflight ??= loadFreshProjects(initial).finally(() => {
 			inflight = null;
 		});
 		const fresh = await inflight;

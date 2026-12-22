@@ -220,15 +220,16 @@ rate limits); no token is shipped to the browser.
 Client-side refresh: `ProjectList.svelte` keeps static cards as SSR/fallback content and, on mount,
 calls `src/lib/projects-client.ts` to fetch
 `https://api.github.com/users/nerhZ/repos?per_page=100&sort=pushed&direction=desc` in the browser.
-It refreshes the cached pinned projects with live metadata, preserves their synchronized
-`latestRelease` metadata and pinned status, appends public non-fork repos missing from the cache,
+It refreshes the cached pinned projects with live metadata, fetches each pinned repo's
+`/releases?per_page=10` to refresh `latestRelease` (falling back to the synchronized value if that
+request fails), preserves pinned status, appends public non-fork repos missing from the cache,
 explicitly rejects anything with `private: true` or a non-`public` `visibility`, excludes the
-`nerhZ/nerhZ` profile repo, and caches results in `localStorage` under `lymbery:github-projects:v4`
+`nerhZ/nerhZ` profile repo, and caches results in `localStorage` under `lymbery:github-projects:v5`
 for 15 minutes. `fetchLiveProjects` returns the merged projects plus whether they came from the
 bundle, cache, or a live fetch, and the cache timestamp. `/projects` shows that sync status with a
 relative fetched time, and its **Refresh** button forces a live request (bypassing the cache).
-Failures and rate limits keep the last available data and show a small inline error. This request
-goes directly from the visitor's browser to GitHub, which shares their IP address with GitHub. The
+Failures and rate limits keep the last available data and show a small inline error. These requests
+go directly from the visitor's browser to GitHub, which shares their IP address with GitHub. The
 unauthenticated GitHub API allows 60 requests/hour per visitor IP.
 
 **Pinned visibility and ordering:** pinned status comes from the cached `pinned` flag; the browser
@@ -253,9 +254,10 @@ site.
 Latest release links: a card with cached `latestRelease` metadata gets `Download latest <tag> ↗`
 next to `Live site` and before `Source ↗`, linking to the GitHub release page with the release tag
 shown inline and in its accessible label. Releases with a `0.x` major version or GitHub's
-prerelease flag are also tagged `beta`. Release metadata is refreshed by `bun run sync:projects`,
-which includes prereleases but skips drafts. Non-pinned repos fetched live in the browser have no
-cached release metadata, so they do not show the link.
+prerelease flag are also tagged `beta`. Release metadata is refreshed by `bun run sync:projects`
+(which includes prereleases but skips drafts) and by the browser's live refresh for pinned repos.
+Non-pinned repos fetched live in the browser have no cached release metadata, so they do not show
+the link.
 
 ## Writing a post
 
