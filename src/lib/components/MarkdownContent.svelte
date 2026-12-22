@@ -4,9 +4,11 @@
 
 	let {
 		children,
+		html,
 		contentKey = ''
 	}: {
-		children: Snippet;
+		children?: Snippet;
+		html?: string;
 		contentKey?: string;
 	} = $props();
 
@@ -18,6 +20,7 @@
 
 	$effect(() => {
 		void contentKey;
+		void html;
 		if (!proseEl) return;
 
 		for (const image of proseEl.querySelectorAll<HTMLImageElement>('img')) {
@@ -138,7 +141,11 @@
 	onclick={handleClick}
 	onkeydown={handleKeydown}
 >
-	{@render children()}
+	{#if html !== undefined}
+		{@html html}
+	{:else if children}
+		{@render children()}
+	{/if}
 </div>
 
 <Modal bind:open={lightboxOpen} title={lightboxAlt} trigger={lightboxTrigger} wide>

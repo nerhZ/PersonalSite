@@ -1601,6 +1601,64 @@ html.modal-open .page-header h1::after {
 	color: var(--term-red);
 }
 
+.prose pre .hljs-comment,
+.prose pre .hljs-quote {
+	color: #7f8a80;
+	font-style: italic;
+}
+
+.prose pre .hljs-keyword,
+.prose pre .hljs-selector-tag,
+.prose pre .hljs-built_in,
+.prose pre .hljs-name,
+.prose pre .hljs-tag {
+	color: var(--term-accent);
+}
+
+.prose pre .hljs-string,
+.prose pre .hljs-regexp,
+.prose pre .hljs-addition,
+.prose pre .hljs-attribute,
+.prose pre .hljs-meta .hljs-string {
+	color: var(--term-green);
+}
+
+.prose pre .hljs-number,
+.prose pre .hljs-literal,
+.prose pre .hljs-variable,
+.prose pre .hljs-template-variable,
+.prose pre .hljs-type,
+.prose pre .hljs-symbol,
+.prose pre .hljs-bullet {
+	color: #e6c07b;
+}
+
+.prose pre .hljs-title,
+.prose pre .hljs-title.function_,
+.prose pre .hljs-title.class_,
+.prose pre .hljs-section {
+	color: #e8d5a8;
+}
+
+.prose pre .hljs-attr,
+.prose pre .hljs-property,
+.prose pre .hljs-params,
+.prose pre .hljs-selector-class,
+.prose pre .hljs-selector-id {
+	color: #b7c9e2;
+}
+
+.prose pre .hljs-punctuation,
+.prose pre .hljs-operator,
+.prose pre .hljs-meta,
+.prose pre .hljs-doctag {
+	color: var(--muted);
+}
+
+.prose pre .hljs-deletion {
+	color: var(--term-red);
+}
+
 .prose .code-block {
 	position: relative;
 	margin: 0 0 1.25rem;
