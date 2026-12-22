@@ -194,8 +194,9 @@
 				</div>
 				<h2 id={titleId} class="modal-title">
 					<span class="term-prompt" aria-hidden="true">$</span>
-					<span>{title}</span>
-					<span class="blink-cursor modal-cursor" aria-hidden="true"></span>
+					<span class="modal-title-text"
+						>{title}<span class="blink-cursor modal-cursor" aria-hidden="true"></span></span
+					>
 				</h2>
 				<button
 					type="button"
@@ -237,7 +238,20 @@
 	}
 
 	.modal-panel.wide {
-		width: min(100%, 72rem);
+		width: fit-content;
+		max-width: min(100%, 72rem);
+	}
+
+	.modal-panel.wide .modal-title {
+		flex: 1 1 0;
+		width: 0;
+		min-width: 0;
+	}
+
+	.modal-title-text {
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: break-word;
 	}
 
 	.modal-bar {
@@ -252,12 +266,13 @@
 	.modal-title {
 		display: flex;
 		flex: 1;
-		align-items: center;
+		align-items: flex-start;
 		gap: 0.35rem;
 		margin: 0;
 		color: var(--muted);
 		font-size: 0.77rem;
 		font-weight: 500;
+		line-height: 1.35;
 	}
 
 	.modal-cursor {
