@@ -4,6 +4,22 @@
 	let { headings }: { headings: ReadmeHeading[] } = $props();
 	let activeId = $state('');
 
+	function handleTopClick(event: MouseEvent) {
+		if (
+			event.button !== 0 ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.shiftKey ||
+			event.altKey
+		) {
+			return;
+		}
+		event.preventDefault();
+		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+		history.replaceState(history.state, '', `${location.pathname}${location.search}`);
+	}
+
 	function handleTocClick(event: MouseEvent, heading: ReadmeHeading) {
 		if (
 			event.button !== 0 ||
@@ -90,7 +106,13 @@
 {#if headings.length > 0}
 	<nav class="readme-toc-rail" aria-label="README sections">
 		<div class="readme-toc-panel">
-			<span class="readme-toc-title">contents</span>
+			<a
+				class="readme-toc-title"
+				href="#main-content"
+				title="Back to top"
+				aria-label="Back to top"
+				onclick={handleTopClick}>contents</a
+			>
 			{@render tocLinks()}
 		</div>
 	</nav>
@@ -109,7 +131,13 @@
 		</div>
 		<div class="readme-toc-flyout">
 			<div class="readme-toc-flyout-panel">
-				<span class="readme-toc-title">contents</span>
+				<a
+					class="readme-toc-title"
+					href="#main-content"
+					title="Back to top"
+					aria-label="Back to top"
+					onclick={handleTopClick}>contents</a
+				>
 				{@render tocLinks()}
 			</div>
 		</div>
@@ -138,6 +166,17 @@
 		font-size: 0.85rem;
 		font-weight: 700;
 		letter-spacing: -0.02em;
+		text-decoration: none;
+	}
+
+	.readme-toc-title:hover {
+		color: var(--term-green);
+	}
+
+	.readme-toc-title:focus-visible {
+		border-radius: 3px;
+		outline: 2px solid var(--term-green);
+		outline-offset: 2px;
 	}
 
 	.readme-toc-inline {
