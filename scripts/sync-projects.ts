@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compile } from 'mdsvex';
+import { compile_text } from 'mdsvex';
 import { isBetaReleaseTag, projectSlug } from '../src/lib/projects';
 import { site } from '../src/lib/site';
 
@@ -352,60 +352,18 @@ function transformOutsideInlineCode(text: string, transform: (chunk: string) => 
 	return result;
 }
 
-function decodeHtmlEntities(text: string): string {
-	return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/gi, (match, entity: string) => {
-		if (entity[0] === '#') {
-			const isHex = entity[1]?.toLowerCase() === 'x';
-			const codePoint = Number.parseInt(entity.slice(isHex ? 2 : 1), isHex ? 16 : 10);
-			if (!Number.isFinite(codePoint) || codePoint < 0 || codePoint > 0x10ffff) return match;
-			try {
-				return String.fromCodePoint(codePoint);
-			} catch {
-				return match;
-			}
-		}
-		switch (entity.toLowerCase()) {
-			case 'amp':
-				return '&';
-			case 'lt':
-				return '<';
-			case 'gt':
-				return '>';
-			case 'quot':
-				return '"';
-			case 'apos':
-				return "'";
-			case 'nbsp':
-				return ' ';
-			default:
-				return match;
-		}
-	});
-}
-
-function stripHtmlText(html: string): string {
-	return decodeHtmlEntities(html.replace(/<[^>]*>/g, ''))
-		.replace(/\s+/g, ' ')
-		.trim();
-}
-
 async function extractHeadings(markdown: string): Promise<ReadmeHeading[]> {
-	const { code } = await compile(markdown, {
+	const { sections } = await compile_text(markdown, {
 		heading_ids: true,
 		smart_punctuation: true,
 		highlight: false
 	});
-	const headings: ReadmeHeading[] = [];
-	const headingPattern = /<h([1-6])\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/gi;
-	for (const match of code.matchAll(headingPattern)) {
-		const level = Number(match[1]);
-		if (level < 2 || level > 4) continue;
-		const id = decodeHtmlEntities(match[2]).trim();
-		const text = stripHtmlText(match[3]);
-		if (!id || !text) continue;
-		headings.push({ id, text, level });
-	}
-	return headings;
+	return sections.flatMap((section) => {
+		if (section.depth < 2 || section.depth > 4 || !section.id) return [];
+		const text = section.heading.replace(/\s+/g, ' ').trim();
+		if (!text) return [];
+		return [{ id: section.id, text, level: section.depth }];
+	});
 }
 
 function prepareReadme(markdown: string, repo: string, branch: string): string {
