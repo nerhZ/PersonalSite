@@ -1414,6 +1414,11 @@ html.modal-open .page-header h1::after {
 	overflow-wrap: break-word;
 }
 
+.prose strong,
+.prose b {
+	font-weight: 600;
+}
+
 .prose > :first-child {
 	margin-top: 0;
 }
