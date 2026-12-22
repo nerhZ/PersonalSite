@@ -256,11 +256,15 @@
 
 	.modal-bar {
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		gap: 0.65rem;
 		padding: 0.65rem 0.8rem;
 		border-bottom: 1px solid var(--border);
 		background: rgba(255, 255, 255, 0.02);
+	}
+
+	.modal-bar .terminal-dots {
+		margin-top: 0.2rem;
 	}
 
 	.modal-title {
@@ -284,9 +288,11 @@
 
 	.modal-close {
 		display: grid;
+		flex-shrink: 0;
 		place-items: center;
 		width: 1.7rem;
 		height: 1.7rem;
+		margin-top: -0.2rem;
 		padding: 0;
 		border: 1px solid transparent;
 		border-radius: 6px;
