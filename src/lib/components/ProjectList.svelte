@@ -3,7 +3,7 @@
 	import { formatDateTime, formatMonthYear, formatRelativeTime } from '../format';
 	import { languageColor, selectProjects, type Project } from '../projects';
 	import { fetchLiveProjects } from '../projects-client';
-	import { docsHref } from '../docs';
+	import { docsHref, isDocsHomepage } from '../docs';
 	import { readmeHref } from '../readmes';
 	import { site } from '../site';
 	import Popover from './Popover.svelte';
@@ -211,6 +211,7 @@
 	<div class="project-list">
 		{#each filteredProjects as project (project.name)}
 			{@const docsUrl = docsHref(project.name)}
+			{@const docsIsHomepage = isDocsHomepage(project.homepage, project.name)}
 			<article class="project-card">
 				<header class="project-card-header">
 					<div class="project-card-title">
@@ -298,41 +299,47 @@
 					</div>
 
 					<div class="project-links">
-						{#if project.homepage}
-							{#if isCurrentRepo(project)}
-								<Popover
-									label="Already here"
-									className="project-link-disabled"
-									ariaLabel="Live site, already here"
-									align="end"
-								>
-									Live site
-								</Popover>
-							{:else}
-								<a href={project.homepage} target="_blank" rel="noopener noreferrer"
-									>Live site ↗</a
-								>
-							{/if}
+						{#if project.homepage && !docsIsHomepage}
+							<span class="project-link-item">
+								{#if isCurrentRepo(project)}
+									<Popover
+										label="Already here"
+										className="project-link-disabled"
+										ariaLabel="Live site, already here"
+										align="end"
+									>
+										Live site
+									</Popover>
+								{:else}
+									<a href={project.homepage} target="_blank" rel="noopener noreferrer"
+										>Live site ↗</a
+									>
+								{/if}
+							</span>
 						{/if}
 						{#if project.latestRelease}
-							<a
-								href={project.latestRelease.url}
-								target="_blank"
-								rel="noopener noreferrer"
-								title={`Latest release: ${project.latestRelease.tag}${project.latestRelease.beta ? ' (beta)' : ''}`}
-								aria-label={`Download latest release ${project.latestRelease.tag}${project.latestRelease.beta ? ' (beta)' : ''}`}
-								>Download latest
-								<span class="project-release-tag">{project.latestRelease.tag}</span>
-								{#if project.latestRelease.beta}
-									<span class="project-release-beta">beta</span>
-								{/if}
-								↗</a
-							>
+							<span class="project-link-item">
+								<a
+									href={project.latestRelease.url}
+									target="_blank"
+									rel="noopener noreferrer"
+									title={`Latest release: ${project.latestRelease.tag}${project.latestRelease.beta ? ' (beta)' : ''}`}
+									aria-label={`Download latest release ${project.latestRelease.tag}${project.latestRelease.beta ? ' (beta)' : ''}`}
+									>Download latest
+									<span class="project-release-tag">{project.latestRelease.tag}</span>
+									{#if project.latestRelease.beta}
+										<span class="project-release-beta">beta</span>
+									{/if}
+									↗</a
+								>
+							</span>
 						{/if}
 						{#if docsUrl}
-							<a href={docsUrl}>Docs</a>
+							<span class="project-link-item"><a href={docsUrl}>Docs</a></span>
 						{/if}
-						<a href={project.url} target="_blank" rel="noopener noreferrer">Source ↗</a>
+						<span class="project-link-item">
+							<a href={project.url} target="_blank" rel="noopener noreferrer">Source ↗</a>
+						</span>
 					</div>
 				</div>
 			</article>

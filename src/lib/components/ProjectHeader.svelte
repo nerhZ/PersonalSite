@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { formatDateTime, formatMonthYear } from '../format';
+	import { isDocsHomepage } from '../docs';
 	import { languageColor, type Project } from '../projects';
 	import { site } from '../site';
 
@@ -84,28 +85,36 @@
 		</ul>
 	{/if}
 	<div class="project-links project-readme-links">
-		{#if project.homepage && !isCurrent}
-			<a href={project.homepage} target="_blank" rel="noopener noreferrer">Live site ↗</a>
+		{#if project.homepage && !isCurrent && !isDocsHomepage(project.homepage, project.name)}
+			<span class="project-link-item">
+				<a href={project.homepage} target="_blank" rel="noopener noreferrer">Live site ↗</a>
+			</span>
 		{/if}
 		{#if project.latestRelease}
-			<a
-				href={project.latestRelease.url}
-				target="_blank"
-				rel="noopener noreferrer"
-				title={`Latest release: ${project.latestRelease.tag}${project.latestRelease.beta ? ' (beta)' : ''}`}
-				aria-label={`Download latest release ${project.latestRelease.tag}${project.latestRelease.beta ? ' (beta)' : ''}`}
-				>Download latest
-				<span class="project-release-tag">{project.latestRelease.tag}</span>
-				{#if project.latestRelease.beta}
-					<span class="project-release-beta">beta</span>
-				{/if}
-				↗</a
-			>
+			<span class="project-link-item">
+				<a
+					href={project.latestRelease.url}
+					target="_blank"
+					rel="noopener noreferrer"
+					title={`Latest release: ${project.latestRelease.tag}${project.latestRelease.beta ? ' (beta)' : ''}`}
+					aria-label={`Download latest release ${project.latestRelease.tag}${project.latestRelease.beta ? ' (beta)' : ''}`}
+					>Download latest
+					<span class="project-release-tag">{project.latestRelease.tag}</span>
+					{#if project.latestRelease.beta}
+						<span class="project-release-beta">beta</span>
+					{/if}
+					↗</a
+				>
+			</span>
 		{/if}
 		{#if section === 'overview' && hasDocs}
-			<a href={`/projects/${project.slug}/docs`}>Docs</a>
+			<span class="project-link-item">
+				<a href={`/projects/${project.slug}/docs`}>Docs</a>
+			</span>
 		{/if}
-		<a href={project.url} target="_blank" rel="noopener noreferrer">Source ↗</a>
+		<span class="project-link-item">
+			<a href={project.url} target="_blank" rel="noopener noreferrer">Source ↗</a>
+		</span>
 	</div>
 </header>
 

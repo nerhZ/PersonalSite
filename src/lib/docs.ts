@@ -37,3 +37,27 @@ export function docsHref(name: string): string | null {
 	const slug = projectSlug(name);
 	return docBySlug.has(slug) ? `/projects/${slug}/docs` : null;
 }
+
+function normalizeComparableUrl(value: string): string | null {
+	try {
+		const url = new URL(value);
+		if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+		const host = url.hostname.toLowerCase().replace(/^www\./, '');
+		const path = url.pathname.replace(/\/+$/, '') || '/';
+		return `${host}${path.toLowerCase()}`;
+	} catch {
+		return null;
+	}
+}
+
+export function isDocsHomepage(
+	homepage: string | null | undefined,
+	name: string
+): boolean {
+	if (!homepage) return false;
+	const docsPath = docsHref(name);
+	if (!docsPath) return false;
+	const docsUrl = new URL(docsPath, 'https://lymbery.dev').href;
+	const normalizedHomepage = normalizeComparableUrl(homepage);
+	return normalizedHomepage !== null && normalizedHomepage === normalizeComparableUrl(docsUrl);
+}
