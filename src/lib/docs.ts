@@ -1,10 +1,8 @@
 import manifest from './data/docs.json';
+import { getReadmeProject, type ReadmeProject } from './readmes';
 import { projectSlug } from './projects';
-import { getReadmeProject, normalizeHeadings, type ReadmeHeading, type ReadmeProject } from './readmes';
 
-export interface DocProject extends Omit<ReadmeProject, 'headings'> {
-	headings: ReadmeHeading[];
-}
+export type DocProject = ReadmeProject;
 
 const rawManifest = manifest as { projects?: unknown };
 const docProjects: DocProject[] = Array.isArray(rawManifest.projects)
@@ -12,10 +10,8 @@ const docProjects: DocProject[] = Array.isArray(rawManifest.projects)
 			if (!entry || typeof entry !== 'object') return [];
 			const raw = entry as Record<string, unknown>;
 			if (typeof raw.slug !== 'string' || raw.slug.trim() === '') return [];
-			const slug = raw.slug.trim();
-			const project = getReadmeProject(slug);
-			if (!project) return [];
-			return [{ ...project, headings: normalizeHeadings(raw.headings) }];
+			const project = getReadmeProject(raw.slug.trim());
+			return project ? [project] : [];
 		})
 	: [];
 

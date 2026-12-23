@@ -229,7 +229,7 @@
 		max-height: calc(100dvh - 2.5rem);
 		overflow: auto;
 		border: 1px solid var(--border);
-		border-radius: 12px;
+		border-radius: var(--radius-panel);
 		background: var(--bg);
 		box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
 		color: var(--fg);
@@ -310,11 +310,6 @@
 	.modal-close:hover {
 		border-color: var(--border);
 		color: var(--fg);
-	}
-
-	.modal-close:focus-visible {
-		outline: 2px solid var(--term-green);
-		outline-offset: 2px;
 	}
 
 	.modal-body {

@@ -1,4 +1,5 @@
 import data from './data/projects.json';
+import { site } from './site';
 
 export interface LatestRelease {
 	tag: string;
@@ -128,6 +129,10 @@ const projects: Project[] = Array.isArray(rawData.projects)
 
 export function getProjects(): Project[] {
 	return selectProjects(projects);
+}
+
+export function isCurrentProject(project: Pick<Project, 'name'>): boolean {
+	return project.name.toLowerCase() === site.repositoryName.toLowerCase();
 }
 
 export function languageColor(language: string | null): string {

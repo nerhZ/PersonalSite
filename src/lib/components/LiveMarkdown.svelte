@@ -141,7 +141,7 @@
 		<p>{loadState.message}</p>
 		<button
 			type="button"
-			class="markdown-retry"
+			class="btn markdown-retry"
 			onclick={() => {
 				retryCount += 1;
 			}}>Retry</button
@@ -199,21 +199,6 @@
 
 	.markdown-retry {
 		padding: 0.35rem 0.7rem;
-		border: 1px solid var(--border);
-		border-radius: 6px;
-		background: transparent;
-		color: var(--fg);
-		font: inherit;
-		cursor: pointer;
-	}
-
-	.markdown-retry:hover {
-		border-color: var(--muted);
-	}
-
-	.markdown-retry:focus-visible {
-		outline: 2px solid var(--term-green);
-		outline-offset: 2px;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

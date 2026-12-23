@@ -306,11 +306,11 @@
 		</div>
 
 		<div class="arcade-actions">
-			<button type="button" class="arcade-btn primary" onclick={primaryAction}>
+			<button type="button" class="arcade-btn btn primary" onclick={primaryAction}>
 				{primaryLabel}
 			</button>
 			{#if status !== 'idle'}
-				<button type="button" class="arcade-btn" onclick={startGame}>Restart</button>
+				<button type="button" class="arcade-btn btn" onclick={startGame}>Restart</button>
 			{/if}
 		</div>
 	</div>

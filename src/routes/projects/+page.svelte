@@ -10,4 +10,6 @@
 	<p class="muted">Projects from my GitHub, pinned first.</p>
 </header>
 
+<h2 class="sr-only">All projects</h2>
+
 <ProjectList projects={data.projects} filterable />

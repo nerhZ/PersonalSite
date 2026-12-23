@@ -24,7 +24,7 @@ export interface RenderedMarkdown {
 	headings: ReadmeHeading[];
 }
 
-const GITHUB_USERNAME = site.github.split('/').filter(Boolean).at(-1) ?? 'nerhZ';
+const GITHUB_USERNAME = site.githubUsername;
 const CACHE_PREFIX = 'lymbery:markdown:v1:';
 const SANITIZE_OPTIONS = {
 	ADD_ATTR: ['align', 'width', 'target', 'rel', 'id'],

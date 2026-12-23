@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { onMount, tick } from 'svelte';
+	import { handleBackgroundClick } from '../focus';
 	import { getProjects } from '../projects';
 	import { site } from '../site';
 
@@ -115,21 +116,11 @@
 	}
 
 	function focusInput() {
-		if (window.getSelection()?.toString()) return;
 		inputEl?.focus();
 	}
 
 	function handleTerminalClick(event: MouseEvent) {
-		const target = event.target;
-		if (
-			target instanceof Element &&
-			target.closest(
-				'a, button, input, textarea, select, [contenteditable="true"], [role="button"], .terminal-topbar, .terminal-rail'
-			)
-		) {
-			return;
-		}
-		focusInput();
+		handleBackgroundClick(event, focusInput);
 	}
 
 	function loadHistory(): string[] {
@@ -773,6 +764,9 @@
 	}
 
 	.terminal-touch-hint {
+		display: inline-flex;
+		align-items: center;
+		min-height: 24px;
 		align-self: flex-end;
 		margin: 0.45rem 0 0;
 		padding: 0.25rem 0.55rem;

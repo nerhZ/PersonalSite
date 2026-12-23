@@ -243,8 +243,7 @@
 	class="terminal-screen"
 	class:terminal-page={isTerminal}
 	class:not-found-page={isNotFound}
-	class:has-page-toc={(readmeProject !== undefined && readmeProject.headings.length > 0) ||
-		(docProject !== undefined && docProject.headings.length > 0)}
+	class:has-page-toc={readmeProject !== undefined || docProject !== undefined}
 	class:docs-page={docProject !== undefined}
 >
 	<a class="skip-link" href="#main-content">Skip to content</a>

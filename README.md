@@ -17,11 +17,12 @@ games, project refresh, and blinking cursors run entirely in the browser.
   public API refresh; pinned projects first, home shows up to 5 total. `/projects` shows whether data
   is bundled, cached, or live, plus a manual Refresh button; "Updated" times are relative with
   exact-date tooltips
-- Project names open embedded README pages at `/projects/<slug>`, mirrored from GitHub during sync
-  and rendered with the site's Markdown styles while keeping `Source ↗` external. README pages
-  include a heading table of contents: a left-side rail on wide screens, a slim tick rail with
-  hover/focus flyout and compact icon navigation at medium widths, and a collapsible Contents panel
-  on smaller screens, with scroll-spy highlighting.
+- Project names open README pages at `/projects/<slug>`, and projects with a `DOCS.md` also get
+  `/projects/<slug>/docs`. Markdown is fetched from GitHub and cached in the browser when a page is
+  visited, then rendered with the site's Markdown styles while keeping `Source ↗` external. Project
+  pages include a fixed left TOC rail on wide screens and a compact left tick rail with a
+  hover/focus flyout below 1200px; on touch, tapping the rail opens the named section flyout, with
+  scroll-spy highlighting.
 - Automatic GitHub "Live site" links via `homepage` / `has_pages`, with the current site repo shown
   disabled as "Live site · already here"
 - "Download latest" links to the latest GitHub release for pinned projects with a release, showing
@@ -36,8 +37,9 @@ games, project refresh, and blinking cursors run entirely in the browser.
 - Centralized route titles, canonical URLs, Open Graph/Twitter metadata, Person/BlogPosting JSON-LD
   structured data, social preview image, and icons
 - Terminal-style page transitions: a quick top-down clip-path reveal with a green scanline sweep
-- No analytics, cookies, or third-party scripts; project cards refresh from GitHub's public API in
-  the browser (sharing the visitor's IP with GitHub)
+- No analytics, cookies, or third-party scripts; project cards refresh from GitHub's public API and
+  project READMEs/docs load from GitHub when visited in the browser (sharing the visitor's IP with
+  GitHub)
 
 ## Tech stack
 
@@ -51,9 +53,8 @@ games, project refresh, and blinking cursors run entirely in the browser.
 SvelteKit 3 notes:
 
 - There is no `svelte.config.js`; config lives in `vite.config.ts` inside `sveltekit({...})`.
-- mdsvex is a Vite plugin listed before `sveltekit()` and registers `.md`/`.svx` extensions.
-  Mirrored READMEs under `src/lib/data/readmes/` opt out of the blog `Post.svelte` template via
-  `select_template`.
+- mdsvex is a Vite plugin listed before `sveltekit()` and registers `.md`/`.svx` extensions. It is
+  used for blog posts only; project READMEs and docs are rendered at runtime.
 - `tsconfig.json` must include `"$app/types"` in `compilerOptions.types`.
 - `paths.relative: false` keeps built asset URLs root-relative (`/_app/immutable/...`).
 
@@ -61,22 +62,27 @@ SvelteKit 3 notes:
 
 ```text
 scripts/
-  sync-projects.ts             fetches pinned repos + mirrors public READMEs from GitHub
+  sync-projects.ts             fetches pinned repos + indexes public README and DOCS routes
 src/
   ambient.d.ts                 __BUILD_COMMIT__ / __BUILD_TIME__ globals
-  app.css                      global styles
+  app.css                      global styles and shared UI primitives
   app.html                     HTML shell
   lib/
     arcade.ts                  arcade game metadata and shared best-score storage
+    clipboard.ts               shared clipboard helper with fallback
+    docs.ts                    docs route manifest lookup and docs link helpers
+    focus.ts                   shared focus-on-background-click helper
     format.ts                  date, relative-time, and date-time formatting
+    live-markdown.ts           runtime GitHub Markdown fetch, cache, sanitize, and render
     posts.ts                   reads post frontmatter via import.meta.glob
     projects.ts                typed access to cached projects + language colours
     projects-client.ts         client-side GitHub refresh, merge, Pages links, localStorage cache
-    readmes.ts                 mirrored README manifest lookup and project links
-    site.ts                    feature flags (showBlog) + email/GitHub/LinkedIn links
+    readmes.ts                 README route manifest lookup and project links
+    site.ts                    feature flags (showBlog), GitHub username, email, and social links
+    xml.ts                     shared XML escaping for RSS and sitemap
     data/projects.json         generated cache of pinned GitHub repos and latest releases (checked in)
-    data/readmes.json          generated manifest of repos with mirrored READMEs (checked in)
-    data/readmes/*.md          generated README markdown mirrored from GitHub (checked in)
+    data/readmes.json          generated index of public repos with README routes (checked in)
+    data/docs.json             generated index of repos with DOCS.md routes (checked in)
     assets/og-image.svg        source for the 1200x630 social preview image
     components/
       Arcade.svelte            open arcade page, top tabs, game switching
@@ -85,10 +91,18 @@ src/
       Game2048.svelte          grid 2048 game
       Modal.svelte             reusable animated terminal-style dialog shell
       NotFound.svelte          shared terminal-styled 404 output
-      Popover.svelte           reusable hover/focus popover
+      Popover.svelte           reusable hover/focus/tap popover
       PostList.svelte          shared post listing on home and /blog
-      ProjectList.svelte       project cards, pinned badges, filters, sync status, live/release links
-      ReadmeToc.svelte         README heading table of contents rail, slim flyout, and mobile disclosure
+      ProjectHeader.svelte     shared project/readme/docs header
+      ProjectLanguage.svelte
+      ProjectLinks.svelte      shared live/release/docs/source links
+      ProjectList.svelte       project cards, filters, sync status
+      ProjectMarkdownPage.svelte shared README/docs page layout and runtime Markdown mount
+      ProjectPinnedBadge.svelte
+      ProjectStars.svelte
+      ProjectTopics.svelte
+      ProjectUpdated.svelte
+      ReadmeToc.svelte         README/docs TOC rail, compact tick rail, and tap/hover flyout
       SnakeGame.svelte         canvas Snake game
       Terminal.svelte          interactive /terminal shell
     templates/
@@ -102,7 +116,8 @@ src/
     projects/
       +page.ts / +page.svelte  filterable projects listing
       [project]/
-        +page.ts / +page.svelte  prerendered mirrored README page
+        +page.ts / +page.svelte  prerendered README shell, content loaded at runtime
+        docs/+page.ts / +page.svelte  prerendered docs shell, content loaded at runtime
     terminal/+page.svelte      terminal page
     arcade/+page.svelte        open arcade page
     site/+page.svelte          architecture/colophon page with source link
@@ -125,7 +140,8 @@ Build output from `bun run build` (gitignored):
 ```text
 build/index.html
 build/projects.html            /projects
-build/projects/<slug>.html     /projects/<slug> mirrored README pages
+build/projects/<slug>.html     /projects/<slug> README shell (content loads at runtime)
+build/projects/<slug>/docs.html  /projects/<slug>/docs shell (content loads at runtime)
 build/terminal.html            /terminal
 build/arcade.html              /arcade
 build/site.html                /site
@@ -225,15 +241,22 @@ bun run sync:projects
    prereleases, or `null` when there are no releases;
 4. writes `src/lib/data/projects.json`, sorted by `pushedAt` descending, which is committed and
    imported at build time, with `"pinned": true` on each cached entry;
-5. fetches READMEs for all public non-fork repos, rewrites relative image/link paths to GitHub raw
-   and blob URLs, strips the leading H1 and unsafe HTML, extracts `h2`-`h4` heading metadata, and
-   writes mirrored markdown to `src/lib/data/readmes/<slug>.md` plus project metadata and headings
-   to `src/lib/data/readmes.json`.
+5. checks public non-fork repos for a README and a `DOCS.md` file, without storing their content,
+   and writes the available routes to `src/lib/data/readmes.json` and
+   `src/lib/data/docs.json`.
 
-The build reads only the cached JSON and mirrored markdown, so it works offline and is not
-rate-limited. Run `bun run sync:projects` and commit the updated data when pinned repos, metadata,
-or READMEs should refresh. An optional `GITHUB_TOKEN` environment variable can be set for the sync
+The build reads only the cached JSON indexes, so it works offline and is not rate-limited. Run
+`bun run sync:projects` and commit the updated data when pinned repos, metadata, or project
+documentation routes change. An optional `GITHUB_TOKEN` environment variable can be set for the sync
 script only (build-time rate limits); no token is shipped to the browser.
+
+Runtime project documentation: `/projects/<slug>` and `/projects/<slug>/docs` fetch `README.md` or
+`DOCS.md` from `raw.githubusercontent.com` when visited, trying `main` then `master`. Raw Markdown is
+cached per device in `localStorage` under `lymbery:markdown:v1:<slug>:<kind>`, so cached content
+renders immediately while a fresh copy is requested. `src/lib/live-markdown.ts` renders with marked,
+DOMPurify, highlight.js, and github-slugger, rewrites relative links and images to GitHub URLs, and
+builds the TOC headings at runtime. Failed first loads show an inline Retry state; these requests go
+directly from the visitor's browser to GitHub.
 
 Client-side refresh: `ProjectList.svelte` keeps static cards as SSR/fallback content and, on mount,
 calls `src/lib/projects-client.ts` to fetch
@@ -265,9 +288,9 @@ Live site links: a card gets `Live site ↗` from its GitHub `homepage` field. S
 normalized to `https://` (for example `lymbery.dev` becomes `https://lymbery.dev/`). If `homepage` is
 empty and the repo reports `has_pages: true`, both the sync script and client derive
 `https://nerhz.github.io/<repo>/` (or `https://nerhz.github.io/` for `nerhz.github.io`). URLs are
-restricted to `http`/`https`. The card for `site.repositoryName` renders a greyed-out,
-non-clickable `Live site` label with an `Already here` hover popover instead of linking back to this
-site.
+restricted to `http`/`https`. The card for `site.repositoryName` renders a muted,
+non-clickable `Live site` label with an `Already here` popover on hover/focus and on tap, staying
+visible until the visitor taps or clicks elsewhere, instead of linking back to this site.
 
 Latest release links: a card with cached `latestRelease` metadata gets `Download latest <tag> ↗`
 next to `Live site` and before `Source ↗`, linking to the GitHub release page with the release tag

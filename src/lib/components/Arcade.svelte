@@ -2,6 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { handleBackgroundClick } from '../focus';
 	import {
 		ARCADE_GAMES,
 		DEFAULT_ARCADE_GAME,
@@ -57,17 +58,7 @@
 		}
 
 		function handlePageClick(event: MouseEvent) {
-			const target = event.target;
-			if (
-				target instanceof Element &&
-				target.closest(
-					'a, button, input, textarea, select, [contenteditable="true"], [role="button"], [role="tab"], .terminal-topbar, .terminal-rail'
-				)
-			) {
-				return;
-			}
-			if (window.getSelection()?.toString()) return;
-			focusActiveGame();
+			handleBackgroundClick(event, focusActiveGame);
 		}
 
 		window.addEventListener('storage', onStorage);
@@ -208,11 +199,6 @@
 	.arcade-tab[aria-current='true'] {
 		border-bottom-color: var(--term-green);
 		color: var(--fg);
-	}
-
-	.arcade-tab:focus-visible {
-		outline: 2px solid var(--term-green);
-		outline-offset: 2px;
 	}
 
 	.arcade-tab-index {

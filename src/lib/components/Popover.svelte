@@ -7,6 +7,7 @@
 		align = 'center',
 		className = '',
 		ariaLabel,
+		interactive = false,
 		children
 	}: {
 		label: string;
@@ -14,18 +15,68 @@
 		align?: 'start' | 'center' | 'end';
 		className?: string;
 		ariaLabel?: string;
+		interactive?: boolean;
 		children?: Snippet;
 	} = $props();
+
+	let pinned = $state(false);
+	let wrapEl: HTMLSpanElement | undefined = $state();
+	const bubbleId = $props.id();
+
+	function open() {
+		if (!interactive) return;
+		pinned = true;
+	}
+
+	function close() {
+		if (!pinned) return;
+		pinned = false;
+		if (interactive && wrapEl && document.activeElement === wrapEl) {
+			wrapEl.blur();
+		}
+	}
+
+	function handleClick(event: MouseEvent) {
+		if (!interactive) return;
+		event.stopPropagation();
+		open();
+	}
+
+	function handleKeydown(event: KeyboardEvent) {
+		if (!interactive) return;
+		if (event.key === 'Enter' || event.key === ' ') {
+			event.preventDefault();
+			open();
+		} else if (event.key === 'Escape') {
+			close();
+		}
+	}
 </script>
 
+<svelte:window onclick={close} />
+
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <span
 	class="popover-wrap {className}"
+	class:pinned
 	data-placement={placement}
 	data-align={align}
 	aria-label={ariaLabel}
+	role={interactive ? 'button' : undefined}
+	tabindex={interactive ? 0 : undefined}
+	aria-describedby={interactive ? bubbleId : undefined}
+	bind:this={wrapEl}
+	onclick={handleClick}
+	onkeydown={handleKeydown}
+	onfocusout={close}
 >
 	{@render children?.()}
-	<span class="popover-bubble" role="tooltip" aria-hidden="true">{label}</span>
+	<span
+		class="popover-bubble"
+		id={bubbleId}
+		role="tooltip"
+		aria-hidden={interactive ? undefined : 'true'}>{label}</span
+	>
 </span>
 
 <style>
@@ -39,7 +90,7 @@
 		position: absolute;
 		z-index: 10;
 		bottom: calc(100% + 0.5rem);
-		padding: 0.32rem 0.55rem;
+		padding: 0.38rem 0.55rem;
 		border: 1px solid var(--border);
 		border-radius: 6px;
 		background: var(--pre-bg);
@@ -78,7 +129,8 @@
 	}
 
 	.popover-wrap:hover .popover-bubble,
-	.popover-wrap:focus-within .popover-bubble {
+	.popover-wrap:focus-within .popover-bubble,
+	.popover-wrap.pinned .popover-bubble {
 		opacity: 1;
 		transform: translate(var(--popover-x, 0), 0);
 	}

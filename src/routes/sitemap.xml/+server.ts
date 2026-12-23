@@ -2,25 +2,9 @@ import { getPosts } from '../../lib/posts';
 import { getDocProjects } from '../../lib/docs';
 import { getReadmeProjects } from '../../lib/readmes';
 import { site } from '../../lib/site';
+import { escapeXml } from '../../lib/xml';
 
 export const prerender = true;
-
-function escapeXml(text: string): string {
-	return text.replace(/[&<>"']/g, (char) => {
-		switch (char) {
-			case '&':
-				return '&amp;';
-			case '<':
-				return '&lt;';
-			case '>':
-				return '&gt;';
-			case '"':
-				return '&quot;';
-			default:
-				return '&apos;';
-		}
-	});
-}
 
 export function GET({ url }: { url: URL }) {
 	const entries = ['/', '/projects', '/terminal', '/arcade', '/site'];

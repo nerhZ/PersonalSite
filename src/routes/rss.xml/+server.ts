@@ -1,4 +1,5 @@
 import { getPosts } from '../../lib/posts';
+import { escapeXml } from '../../lib/xml';
 
 const texts = import.meta.glob('../blog/*/+page.md', {
 	query: '?text',
@@ -7,23 +8,6 @@ const texts = import.meta.glob('../blog/*/+page.md', {
 }) as Record<string, { text: string }>;
 
 export const prerender = true;
-
-function escapeXml(text: string): string {
-	return text.replace(/[&<>"']/g, (char) => {
-		switch (char) {
-			case '&':
-				return '&amp;';
-			case '<':
-				return '&lt;';
-			case '>':
-				return '&gt;';
-			case '"':
-				return '&quot;';
-			default:
-				return '&apos;';
-		}
-	});
-}
 
 export function GET({ url }: { url: URL }) {
 	const items = getPosts().map((post) => {

@@ -13,7 +13,7 @@
 		<p class="muted">How lymbery.dev is built, deployed, and hosted.</p>
 	</div>
 	<a
-		class="source-link"
+		class="btn btn-primary source-link"
 		href={sourceUrl}
 		target="_blank"
 		rel="noopener noreferrer"
@@ -101,7 +101,8 @@
 		The <a href="/terminal">terminal</a> and <a href="/arcade">arcade games</a> run entirely in your
 		browser. Pinned projects start from a checked-in snapshot generated from GitHub and refresh from
 		GitHub's public API in your browser, which shares your IP address with GitHub; the response is
-		cached locally for 15 minutes. No analytics, cookies, or third-party scripts.
+		cached locally for 15 minutes. README and documentation pages also load from GitHub when opened
+		and are cached in your browser. No analytics, cookies, or third-party scripts.
 	</p>
 </section>
 
@@ -119,33 +120,9 @@
 }
 
 .source-link {
-	display: inline-flex;
 	flex-shrink: 0;
-	align-items: center;
-	padding: 0.4rem 0.7rem;
-	border: 1px solid rgba(151, 219, 174, 0.35);
-	border-radius: 6px;
-	background: rgba(151, 219, 174, 0.06);
-	color: var(--link);
 	font-family: var(--font-mono);
 	font-size: 0.76rem;
-	text-decoration: none;
-	white-space: nowrap;
-	transition:
-		border-color 0.15s ease,
-		background 0.15s ease,
-		color 0.15s ease;
-}
-
-.source-link:hover {
-	border-color: var(--term-green);
-	background: var(--term-green);
-	color: var(--bg);
-}
-
-.source-link:focus-visible {
-	outline: 2px solid var(--term-green);
-	outline-offset: 2px;
 }
 
 .stack-facts {
@@ -290,12 +267,6 @@
 
 	.stack-facts {
 		grid-template-columns: 1fr;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.source-link {
-		transition: none;
 	}
 }
 </style>

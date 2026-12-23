@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { copyText } from '../clipboard';
 	import Modal from './Modal.svelte';
 
 	let {
@@ -25,6 +26,8 @@
 
 		for (const image of proseEl.querySelectorAll<HTMLImageElement>('img')) {
 			image.tabIndex = 0;
+			image.loading = 'lazy';
+			image.decoding = 'async';
 			image.setAttribute('role', 'button');
 			image.setAttribute(
 				'aria-label',
@@ -56,32 +59,12 @@
 			wrapper.append(pre);
 			const button = document.createElement('button');
 			button.type = 'button';
-			button.className = 'code-copy-btn';
+			button.className = 'btn code-copy-btn';
 			button.textContent = 'Copy';
 			button.setAttribute('aria-label', 'Copy code');
 			button.addEventListener('click', async () => {
 				const code = pre.querySelector('code')?.textContent ?? '';
-				let copied = false;
-				try {
-					await navigator.clipboard.writeText(code);
-					copied = true;
-				} catch {
-					const hadFocus = document.activeElement === button;
-					const textarea = document.createElement('textarea');
-					textarea.value = code;
-					textarea.setAttribute('readonly', '');
-					textarea.style.position = 'fixed';
-					textarea.style.opacity = '0';
-					document.body.append(textarea);
-					textarea.select();
-					try {
-						copied = document.execCommand('copy');
-					} catch {
-						copied = false;
-					}
-					textarea.remove();
-					if (hadFocus) button.focus({ preventScroll: true });
-				}
+				const copied = await copyText(code);
 				button.textContent = copied ? 'Copied' : 'Copy failed';
 				button.dataset.copied = copied ? 'true' : 'false';
 				const timer = window.setTimeout(() => {

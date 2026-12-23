@@ -53,6 +53,8 @@
 	}
 
 	let activeId = $state('');
+	let flyoutOpen = $state(false);
+	let slimEl: HTMLElement | undefined = $state();
 	let tocTree = $derived(buildTree(headings));
 	let activePath = $derived.by(() => {
 		const path = new Set<string>();
@@ -140,6 +142,51 @@
 		target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
 		history.replaceState(history.state, '', `#${heading.id}`);
 	}
+
+	function isTouchTap(event: MouseEvent): boolean {
+		const pointerType = (event as PointerEvent).pointerType;
+		if (pointerType) return pointerType === 'touch';
+		return event.detail > 0 && window.matchMedia('(hover: none)').matches;
+	}
+
+	function handleSlimClick(event: MouseEvent, heading: ReadmeHeading) {
+		if (isTouchTap(event)) {
+			if (!flyoutOpen) {
+				event.preventDefault();
+				flyoutOpen = true;
+				return;
+			}
+			flyoutOpen = false;
+		}
+		handleTocClick(event, heading);
+	}
+
+	function handleTocLinkClick(event: MouseEvent, heading: ReadmeHeading) {
+		flyoutOpen = false;
+		handleTocClick(event, heading);
+	}
+
+	function handlePanelTopClick(event: MouseEvent) {
+		flyoutOpen = false;
+		handleTopClick(event);
+	}
+
+	$effect(() => {
+		if (!flyoutOpen) return;
+		const handlePointerDown = (event: PointerEvent) => {
+			if (slimEl && event.target instanceof Node && slimEl.contains(event.target)) return;
+			flyoutOpen = false;
+		};
+		const handleEscape = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') flyoutOpen = false;
+		};
+		document.addEventListener('pointerdown', handlePointerDown);
+		document.addEventListener('keydown', handleEscape);
+		return () => {
+			document.removeEventListener('pointerdown', handlePointerDown);
+			document.removeEventListener('keydown', handleEscape);
+		};
+	});
 
 	$effect(() => {
 		const items = headings;
@@ -243,7 +290,7 @@
 					class:active-branch={activePath.has(heading.id) && activeId !== heading.id}
 					title={heading.text}
 					aria-current={activeId === heading.id ? 'location' : undefined}
-					onclick={(event) => handleTocClick(event, heading)}
+					onclick={(event) => handleTocLinkClick(event, heading)}
 				>
 					<span class="readme-toc-label">{tocLabel(heading.text)}</span>
 				</a>
@@ -257,7 +304,7 @@
 
 {#snippet tocPanel()}
 	{#if eyebrowHref && eyebrowLabel}
-		<a class="readme-toc-eyebrow" href={eyebrowHref}>
+		<a class="readme-toc-eyebrow" href={eyebrowHref} onclick={() => (flyoutOpen = false)}>
 			<span aria-hidden="true">←</span>
 			<span>{eyebrowLabel}</span>
 		</a>
@@ -267,7 +314,7 @@
 		href="#main-content"
 		title="Back to top"
 		aria-label="Back to top"
-		onclick={handleTopClick}>{title}</a
+		onclick={handlePanelTopClick}>{title}</a
 	>
 	{@render tocList(tocTree, false)}
 {/snippet}
@@ -278,7 +325,13 @@
 			{@render tocPanel()}
 		</div>
 	</nav>
-	<nav class="readme-toc-slim" aria-label={ariaLabel}>
+
+	<nav
+		class="readme-toc-slim"
+		class:open={flyoutOpen}
+		aria-label={ariaLabel}
+		bind:this={slimEl}
+	>
 		<div class="readme-toc-slim-ticks">
 			{#each headings as heading (heading.id)}
 				<a
@@ -287,7 +340,7 @@
 					aria-label={heading.text}
 					title={heading.text}
 					aria-current={activeId === heading.id ? 'location' : undefined}
-					onclick={(event) => handleTocClick(event, heading)}
+					onclick={(event) => handleSlimClick(event, heading)}
 				></a>
 			{/each}
 		</div>
@@ -297,18 +350,6 @@
 			</div>
 		</div>
 	</nav>
-	<details class="readme-toc-inline">
-		<summary>Contents</summary>
-		<nav aria-label={ariaLabel}>
-			{#if eyebrowHref && eyebrowLabel}
-				<a class="readme-toc-eyebrow" href={eyebrowHref}>
-					<span aria-hidden="true">←</span>
-					<span>{eyebrowLabel}</span>
-				</a>
-			{/if}
-			{@render tocList(tocTree, false)}
-		</nav>
-	</details>
 {/if}
 
 <style>
@@ -321,6 +362,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.3rem;
+		min-height: 24px;
 		margin-bottom: 0.3rem;
 		padding: 0.15rem 0.55rem;
 		color: var(--link);
@@ -334,14 +376,10 @@
 		text-decoration: underline;
 	}
 
-	.readme-toc-eyebrow:focus-visible {
-		border-radius: 3px;
-		outline: 2px solid var(--term-green);
-		outline-offset: 2px;
-	}
-
 	.readme-toc-title {
-		display: block;
+		display: flex;
+		align-items: center;
+		min-height: 24px;
 		margin-bottom: 0.35rem;
 		padding: 0.2rem 0.55rem 0.55rem;
 		border-bottom: 1px solid var(--border);
@@ -357,49 +395,13 @@
 		color: var(--term-green);
 	}
 
-	.readme-toc-title:focus-visible {
-		border-radius: 3px;
-		outline: 2px solid var(--term-green);
-		outline-offset: 2px;
-	}
-
-	.readme-toc-inline {
-		margin: 0 0 1.75rem;
+	.readme-toc-panel,
+	.readme-toc-flyout-panel {
 		border: 1px solid var(--border);
-		border-radius: 8px;
-		background: rgba(255, 255, 255, 0.02);
+		border-radius: var(--radius-panel);
+		box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 		font-family: var(--font-mono);
-		font-size: 0.78rem;
-	}
-
-	.readme-toc-inline summary {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-		padding: 0.55rem 0.75rem;
-		color: var(--fg);
-		cursor: pointer;
-		list-style: none;
-	}
-
-	.readme-toc-inline summary::-webkit-details-marker {
-		display: none;
-	}
-
-	.readme-toc-inline summary::after {
-		content: '+';
-		color: var(--term-green);
-		font-weight: 600;
-	}
-
-	.readme-toc-inline[open] summary::after {
-		content: '-';
-	}
-
-	.readme-toc-inline nav {
-		padding: 0 0.45rem 0.55rem;
-		border-top: 1px solid var(--border);
+		backdrop-filter: blur(10px);
 	}
 
 	.readme-toc-links {
@@ -409,15 +411,6 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
-	}
-
-	.readme-toc-inline nav > .readme-toc-links {
-		padding-top: 0.35rem;
-	}
-
-	.readme-toc-inline .readme-toc-eyebrow {
-		margin: 0.35rem 0.45rem 0;
-		padding: 0.15rem 0;
 	}
 
 	.readme-toc-children {
@@ -432,6 +425,7 @@
 		align-items: flex-start;
 		gap: 0.25rem;
 		min-width: 0;
+		min-height: 24px;
 		padding: 0.3rem 0.45rem;
 		border-radius: 6px;
 		color: var(--muted);
@@ -509,13 +503,13 @@
 			bottom: 1.25rem;
 			left: max(
 				calc(var(--page-gutter) + var(--safe-left)),
-				calc((100vw - var(--readme-total)) / 2)
+				calc((100vw - var(--page-total, var(--readme-total))) / 2)
 			);
 			z-index: 15;
 			display: flex;
 			flex-direction: column;
 			justify-content: center;
-			width: var(--rail-width);
+			width: var(--page-toc-left-width, var(--rail-width));
 			pointer-events: none;
 		}
 
@@ -524,34 +518,21 @@
 			max-height: calc(100vh - 5.5rem);
 			overflow-y: auto;
 			padding: 0.75rem;
-			border: 1px solid var(--border);
-			border-radius: 12px;
 			background: rgba(14, 13, 12, 0.82);
-			box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-			font-family: var(--font-mono);
 			font-size: 0.72rem;
-			backdrop-filter: blur(10px);
 			pointer-events: auto;
 			scrollbar-width: thin;
 		}
-
-		.readme-toc-inline {
-			display: none;
-		}
 	}
 
-	@media (min-width: 768px) and (max-width: 1199.98px) {
-		.readme-toc-inline {
-			display: none;
-		}
-
+	@media (max-width: 1199.98px) {
 		.readme-toc-slim {
 			position: fixed;
 			top: 4.25rem;
 			bottom: 1.25rem;
 			left: max(
 				calc(var(--page-gutter) + var(--safe-left)),
-				calc((100vw - var(--readme-total-slim)) / 2)
+				calc((100vw - var(--page-total, var(--readme-total))) / 2)
 			);
 			z-index: 16;
 			display: flex;
@@ -584,6 +565,7 @@
 
 		.readme-toc-slim-ticks a {
 			display: flex;
+			flex-shrink: 0;
 			align-items: center;
 			justify-content: center;
 			width: 100%;
@@ -616,11 +598,6 @@
 			background: var(--muted);
 		}
 
-		.readme-toc-slim-ticks a:focus-visible {
-			outline: 2px solid var(--term-green);
-			outline-offset: 1px;
-		}
-
 		.readme-toc-slim-ticks a[aria-current='location']::before {
 			background: var(--term-green);
 			box-shadow: 0 0 8px rgba(151, 219, 174, 0.55);
@@ -647,31 +624,35 @@
 			max-height: calc(100vh - 5.5rem);
 			overflow-y: auto;
 			padding: 0.85rem;
-			border: 1px solid var(--border);
-			border-radius: 12px;
 			background: rgba(14, 13, 12, 0.95);
-			box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-			font-family: var(--font-mono);
 			font-size: 0.74rem;
-			backdrop-filter: blur(10px);
+			scrollbar-width: thin;
 		}
 
-		.readme-toc-slim:hover .readme-toc-flyout,
-		.readme-toc-slim:focus-within .readme-toc-flyout {
+		.readme-toc-slim.open .readme-toc-flyout {
 			opacity: 1;
 			visibility: visible;
 			pointer-events: auto;
 		}
 	}
 
-	@media (min-width: 768px) and (max-width: 999.98px) {
+	@media (max-width: 999.98px) {
 		.readme-toc-slim {
-			left: max(
-				calc(1rem + var(--safe-left)),
-				calc(
-					(100vw - (var(--content-width) + var(--rail-slim-width) + var(--rail-slim-gap))) / 2
-				)
-			);
+			bottom: calc(4.5rem + var(--safe-bottom));
+		}
+
+		.readme-toc-flyout-panel {
+			max-height: calc(100vh - 9rem - var(--safe-top) - var(--safe-bottom));
+			max-height: calc(100dvh - 9rem - var(--safe-top) - var(--safe-bottom));
+		}
+	}
+
+	@media (hover: hover) and (pointer: fine) and (max-width: 1199.98px) {
+		.readme-toc-slim:hover .readme-toc-flyout,
+		.readme-toc-slim:focus-within .readme-toc-flyout {
+			opacity: 1;
+			visibility: visible;
+			pointer-events: auto;
 		}
 	}
 

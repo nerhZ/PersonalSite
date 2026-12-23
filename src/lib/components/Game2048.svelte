@@ -352,11 +352,11 @@
 		</div>
 
 		<div class="arcade-actions">
-			<button type="button" class="arcade-btn primary" onclick={primaryAction}>
+			<button type="button" class="arcade-btn btn primary" onclick={primaryAction}>
 				{primaryLabel}
 			</button>
 			{#if status === 'won'}
-				<button type="button" class="arcade-btn" onclick={startGame}>New game</button>
+				<button type="button" class="arcade-btn btn" onclick={startGame}>New game</button>
 			{/if}
 		</div>
 	</div>

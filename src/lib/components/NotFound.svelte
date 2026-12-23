@@ -51,6 +51,11 @@
 		color: var(--term-muted);
 	}
 
+	.not-found-output .line a {
+		display: inline-block;
+		padding-block: 0.15rem;
+	}
+
 	.cursor {
 		display: inline-block;
 		width: 0.3ch;

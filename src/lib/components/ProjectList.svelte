@@ -1,12 +1,16 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { formatDateTime, formatMonthYear, formatRelativeTime } from '../format';
-	import { languageColor, selectProjects, type Project } from '../projects';
+	import { isCurrentProject, selectProjects, type Project } from '../projects';
 	import { fetchLiveProjects } from '../projects-client';
-	import { docsHref, isDocsHomepage } from '../docs';
+	import { docsHref } from '../docs';
 	import { readmeHref } from '../readmes';
-	import { site } from '../site';
-	import Popover from './Popover.svelte';
+	import ProjectLanguage from './ProjectLanguage.svelte';
+	import ProjectLinks from './ProjectLinks.svelte';
+	import ProjectPinnedBadge from './ProjectPinnedBadge.svelte';
+	import ProjectStars from './ProjectStars.svelte';
+	import ProjectTopics from './ProjectTopics.svelte';
+	import ProjectUpdated from './ProjectUpdated.svelte';
 
 	let {
 		projects: staticProjects,
@@ -25,8 +29,6 @@
 	let query = $state('');
 	let selectedLanguage = $state('all');
 	let selectedTopic = $state<string | null>(null);
-
-	const currentRepoName = site.repositoryName.toLowerCase();
 
 	const fullProjects = $derived(selectProjects(liveProjects ?? staticProjects));
 	const baseProjects = $derived(selectProjects(liveProjects ?? staticProjects, limit));
@@ -84,10 +86,6 @@
 				return 'Bundled snapshot';
 		}
 	});
-
-	function isCurrentRepo(project: Project): boolean {
-		return project.name.toLowerCase() === currentRepoName;
-	}
 
 	function updatedLabel(iso: string): string {
 		return mounted ? formatRelativeTime(iso, now) : formatMonthYear(iso);
@@ -167,7 +165,7 @@
 			{#if selectedTopic}
 				<button
 					type="button"
-					class="project-filter-chip"
+					class="chip project-filter-chip"
 					onclick={() => (selectedTopic = null)}
 					aria-label={`Clear topic filter ${selectedTopic}`}
 				>
@@ -184,7 +182,7 @@
 			</span>
 			<button
 				type="button"
-				class="project-refresh"
+				class="btn project-refresh"
 				onclick={refreshProjects}
 				disabled={refreshing || syncSource === 'loading'}
 			>
@@ -200,7 +198,7 @@
 	<div class="project-count" aria-live="polite">
 		<span>Showing {filteredProjects.length} of {fullProjects.length} project{fullProjects.length === 1 ? '' : 's'}</span>
 		{#if hasActiveFilters}
-			<button type="button" class="project-clear" onclick={clearFilters}>Clear filters</button>
+			<button type="button" class="chip project-clear" onclick={clearFilters}>Clear filters</button>
 		{/if}
 	</div>
 {/if}
@@ -211,7 +209,7 @@
 	<div class="project-list">
 		{#each filteredProjects as project (project.name)}
 			{@const docsUrl = docsHref(project.name)}
-			{@const docsIsHomepage = isDocsHomepage(project.homepage, project.name)}
+			{@const current = isCurrentProject(project)}
 			<article class="project-card">
 				<header class="project-card-header">
 					<div class="project-card-title">
@@ -222,34 +220,15 @@
 								<a href={project.url} target="_blank" rel="noopener noreferrer">{project.name}</a>
 							{/if}
 						</h3>
-						{#if isCurrentRepo(project)}
+						{#if current}
 							<span class="project-visiting">Currently visiting</span>
 						{/if}
 					</div>
 					<div class="project-card-badges">
 						{#if project.pinned}
-							<span class="project-pinned">
-								<svg
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="1.6"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								>
-									<path d="M6 2h4l-.8 3.2 2.3 2.3H4.5l2.3-2.3L6 2Z" />
-									<path d="M8 7.5V14" />
-								</svg>
-								Pinned
-							</span>
+							<ProjectPinnedBadge />
 						{/if}
-						<span class="project-updated">
-							Updated
-							<time datetime={project.pushedAt} title={formatDateTime(project.pushedAt)}>
-								{updatedLabel(project.pushedAt)}
-							</time>
-						</span>
+						<ProjectUpdated pushedAt={project.pushedAt} label={updatedLabel(project.pushedAt)} />
 					</div>
 				</header>
 
@@ -257,90 +236,19 @@
 					<p class="project-description">{project.description}</p>
 				{/if}
 
-				{#if project.topics.length > 0}
-					<ul class="project-topics" aria-label="Topics">
-						{#each project.topics as topic (topic)}
-							<li>
-								{#if filterable}
-									<button
-										type="button"
-										class="project-topic project-topic-button"
-										class:active={selectedTopic?.toLowerCase() === topic.toLowerCase()}
-										aria-pressed={selectedTopic?.toLowerCase() === topic.toLowerCase()}
-										onclick={() => toggleTopic(topic)}>{topic}</button
-									>
-								{:else}
-									<span class="project-topic">{topic}</span>
-								{/if}
-							</li>
-						{/each}
-					</ul>
-				{/if}
+				<ProjectTopics
+					topics={project.topics}
+					{filterable}
+					{selectedTopic}
+					onToggle={toggleTopic}
+				/>
 
 				<div class="project-meta">
 					<div class="project-meta-stats">
-						{#if project.language}
-							<span class="project-language">
-								<span
-									class="language-dot"
-									style={`background: ${languageColor(project.language)}`}
-									aria-hidden="true"
-								></span>
-								{project.language}
-							</span>
-						{/if}
-						{#if project.stars > 0}
-							<span class="project-stars" title={`${project.stars} GitHub stars`}>
-								<span aria-hidden="true">★</span> {project.stars}<span class="sr-only">
-									GitHub stars</span
-								></span
-							>
-						{/if}
+						<ProjectLanguage language={project.language} />
+						<ProjectStars stars={project.stars} />
 					</div>
-
-					<div class="project-links">
-						{#if project.homepage && !docsIsHomepage}
-							<span class="project-link-item">
-								{#if isCurrentRepo(project)}
-									<Popover
-										label="Already here"
-										className="project-link-disabled"
-										ariaLabel="Live site, already here"
-										align="end"
-									>
-										Live site
-									</Popover>
-								{:else}
-									<a href={project.homepage} target="_blank" rel="noopener noreferrer"
-										>Live site ↗</a
-									>
-								{/if}
-							</span>
-						{/if}
-						{#if project.latestRelease}
-							<span class="project-link-item">
-								<a
-									href={project.latestRelease.url}
-									target="_blank"
-									rel="noopener noreferrer"
-									title={`Latest release: ${project.latestRelease.tag}${project.latestRelease.beta ? ' (beta)' : ''}`}
-									aria-label={`Download latest release ${project.latestRelease.tag}${project.latestRelease.beta ? ' (beta)' : ''}`}
-									>Download latest
-									<span class="project-release-tag">{project.latestRelease.tag}</span>
-									{#if project.latestRelease.beta}
-										<span class="project-release-beta">beta</span>
-									{/if}
-									↗</a
-								>
-							</span>
-						{/if}
-						{#if docsUrl}
-							<span class="project-link-item"><a href={docsUrl}>Docs</a></span>
-						{/if}
-						<span class="project-link-item">
-							<a href={project.url} target="_blank" rel="noopener noreferrer">Source ↗</a>
-						</span>
-					</div>
+					<ProjectLinks project={project} {docsUrl} isCurrent={current} liveMode="popover" />
 				</div>
 			</article>
 		{/each}

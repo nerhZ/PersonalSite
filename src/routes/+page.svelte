@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { copyText } from '../lib/clipboard';
 	import Modal from '../lib/components/Modal.svelte';
 	import PostList from '../lib/components/PostList.svelte';
 	import ProjectList from '../lib/components/ProjectList.svelte';
@@ -45,35 +46,7 @@
 	});
 
 	async function copyEmail() {
-		let success = false;
-
-		try {
-			if (navigator.clipboard?.writeText) {
-				await navigator.clipboard.writeText(site.email);
-				success = true;
-			}
-		} catch {
-			// Fall back to a temporary textarea below.
-		}
-
-		if (!success) {
-			const previouslyFocused = document.activeElement as HTMLElement | null;
-			const textarea = document.createElement('textarea');
-			textarea.value = site.email;
-			textarea.setAttribute('readonly', '');
-			textarea.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
-			document.body.appendChild(textarea);
-			try {
-				textarea.select();
-				textarea.setSelectionRange(0, textarea.value.length);
-				success = document.execCommand('copy');
-			} catch {
-				success = false;
-			} finally {
-				textarea.remove();
-				previouslyFocused?.focus({ preventScroll: true });
-			}
-		}
+		const success = await copyText(site.email);
 
 		if (!success) {
 			copyStatus = 'idle';
@@ -103,7 +76,7 @@
 		<span class="hero-actions-label">Get in touch</span>
 		<button
 			type="button"
-			class="hero-cta primary"
+			class="btn btn-primary hero-cta"
 			bind:this={emailButtonEl}
 			onclick={() => (emailModalOpen = true)}>Email me ↗</button
 		>
@@ -202,11 +175,11 @@
 		<span class="sr-only" aria-live="polite">{copyAnnouncement}</span>
 		<div class="email-modal-actions">
 			<a
-				class="email-action primary"
+				class="btn btn-primary email-action"
 				href={`mailto:${site.email}`}
 				onclick={() => (emailModalOpen = false)}>Mail now ↗</a
 			>
-			<button type="button" class="email-action" onclick={() => (emailModalOpen = false)}>
+			<button type="button" class="btn email-action" onclick={() => (emailModalOpen = false)}>
 				Close
 			</button>
 		</div>
@@ -281,12 +254,6 @@
 		color: var(--term-green);
 	}
 
-	.email-copy-btn:focus-visible,
-	.email-action:focus-visible {
-		outline: 2px solid var(--term-green);
-		outline-offset: 2px;
-	}
-
 	.email-modal-actions {
 		display: flex;
 		flex-wrap: wrap;
@@ -294,43 +261,12 @@
 	}
 
 	.email-action {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
 		padding: 0.5rem 0.8rem;
-		border: 1px solid var(--border);
-		border-radius: 7px;
-		background: transparent;
-		color: var(--fg);
-		font: inherit;
 		font-size: 0.78rem;
-		text-decoration: none;
-		cursor: pointer;
-		transition:
-			border-color 0.15s ease,
-			background 0.15s ease,
-			color 0.15s ease;
-	}
-
-	.email-action:hover {
-		border-color: var(--muted);
-	}
-
-	.email-action.primary {
-		border-color: rgba(151, 219, 174, 0.5);
-		background: rgba(151, 219, 174, 0.08);
-		color: var(--term-green);
-	}
-
-	.email-action.primary:hover {
-		border-color: var(--term-green);
-		background: var(--term-green);
-		color: var(--bg);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.email-copy-btn,
-		.email-action {
+		.email-copy-btn {
 			transition: none;
 		}
 	}
