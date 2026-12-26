@@ -225,6 +225,9 @@ export async function renderProjectMarkdown(
 	rewriteLinks(container, context);
 	highlightCodeBlocks(container, renderer.hljs);
 
+	const html = renderer.DOMPurify.sanitize(container.innerHTML, SANITIZE_OPTIONS);
+	container.innerHTML = html;
+
 	const slugger = new renderer.GithubSlugger();
 	const headings: ReadmeHeading[] = [];
 	for (const heading of container.querySelectorAll<HTMLHeadingElement>('h2, h3, h4')) {
@@ -235,8 +238,7 @@ export async function renderProjectMarkdown(
 		headings.push({ id, text, level: Number(heading.tagName.slice(1)) });
 	}
 
-	const html = renderer.DOMPurify.sanitize(container.innerHTML, SANITIZE_OPTIONS);
-	return { html, headings };
+	return { html: container.innerHTML, headings };
 }
 
 export async function fetchRawMarkdown(
