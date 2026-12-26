@@ -18,7 +18,8 @@ games, project refresh, and blinking cursors run entirely in the browser.
   is bundled, cached, or live, plus a manual Refresh button; "Updated" times are relative with
   exact-date tooltips
 - Project names open README pages at `/projects/<slug>`, and projects with a `DOCS.md` also get
-  `/projects/<slug>/docs`. Markdown is fetched from GitHub and cached in the browser when a page is
+  `/projects/<slug>/docs`. README/DOCS availability is detected at runtime so new repos work
+  without rebuilding. Markdown is fetched from GitHub and cached in the browser when a page is
   visited, then rendered with the site's Markdown styles while keeping `Source ↗` external. Project
   pages include a fixed left TOC rail on wide screens and a compact left tick rail with a
   hover/focus flyout below 1200px; on touch, tapping the rail opens the named section flyout, with
@@ -75,9 +76,11 @@ src/
     format.ts                  date, relative-time, and date-time formatting
     live-markdown.ts           runtime GitHub Markdown fetch, cache, sanitize, and render
     posts.ts                   reads post frontmatter via import.meta.glob
+    project-routes.ts         runtime README/docs route resolution for repositories
     projects.ts                typed access to cached projects + language colours
     projects-client.ts         client-side GitHub refresh, merge, Pages links, localStorage cache
     readmes.ts                 README route manifest lookup and project links
+    repo-files.ts              runtime README.md/DOCS.md existence checks + cache
     site.ts                    feature flags (showBlog), GitHub username, email, and social links
     xml.ts                     shared XML escaping for RSS and sitemap
     data/projects.json         generated cache of pinned GitHub repos and latest releases (checked in)
@@ -148,6 +151,7 @@ build/site.html                /site
 build/blog.html                /blog (built even while hidden)
 build/blog/hello-world.html    /blog/hello-world
 build/404.html
+build/200.html                 SPA fallback shell for runtime-discovered project routes
 build/rss.xml
 build/sitemap.xml
 build/icon.svg
@@ -250,13 +254,21 @@ The build reads only the cached JSON indexes, so it works offline and is not rat
 documentation routes change. An optional `GITHUB_TOKEN` environment variable can be set for the sync
 script only (build-time rate limits); no token is shipped to the browser.
 
+Runtime project discovery: project cards check `README.md` and `DOCS.md` availability on
+`raw.githubusercontent.com` with cached `HEAD` requests in the browser
+(`lymbery:repo-files:v1:<repo>`, 5 minute TTL), so newly pushed repositories get README and Docs
+links without re-running `sync:projects` or rebuilding. The build-time `readmes.json` and
+`docs.json` indexes remain for prerendered routes and the sitemap.
+
 Runtime project documentation: `/projects/<slug>` and `/projects/<slug>/docs` fetch `README.md` or
-`DOCS.md` from `raw.githubusercontent.com` when visited, trying `main` then `master`. Raw Markdown is
-cached per device in `localStorage` under `lymbery:markdown:v1:<slug>:<kind>`, so cached content
-renders immediately while a fresh copy is requested. `src/lib/live-markdown.ts` renders with marked,
-DOMPurify, highlight.js, and github-slugger, rewrites relative links and images to GitHub URLs, and
-builds the TOC headings at runtime. Failed first loads show an inline Retry state; these requests go
-directly from the visitor's browser to GitHub.
+`DOCS.md` from `raw.githubusercontent.com` when visited, trying `main` then `master`. If a route
+was not prerendered, nginx serves `build/200.html` and the client resolves the repository metadata
+through the GitHub API, checks the files, and renders the page. Raw Markdown is cached per device in
+`localStorage` under `lymbery:markdown:v1:<slug>:<kind>`, so cached content renders immediately
+while a fresh copy is requested. `src/lib/live-markdown.ts` renders with marked, DOMPurify,
+highlight.js, and github-slugger, rewrites relative links and images to GitHub URLs, and builds the
+TOC headings at runtime. Failed first loads show an inline Retry state; these requests go directly
+from the visitor's browser to GitHub.
 
 Client-side refresh: `ProjectList.svelte` keeps static cards as SSR/fallback content and, on mount,
 calls `src/lib/projects-client.ts` to fetch
@@ -334,4 +346,13 @@ Set `WEB_ROOT` in the environment or in `~/.config/lymbery-dev/deploy.env` (for 
 `WEB_ROOT=/srv/example-site`). `deploy.sh` then builds with bun, copies `build/` into a timestamped
 release directory, atomically swaps the `current` symlink using a unique temporary link, and keeps
 the 5 newest releases. Any static web server can host `build/` with extensionless routes mapped to
-`.html` files and `404.html` configured as the not-found page.
+`.html` files, `200.html` as the SPA fallback for `/projects/<slug>` and
+`/projects/<slug>/docs`, and `404.html` configured as the not-found page. For the nginx config
+used here, add a location for project routes before `location /`:
+
+```nginx
+location ~ ^/projects/[^/]+(?:/docs)?$ {
+	try_files $uri.html $uri /200.html;
+	add_header Cache-Control "no-cache";
+}
+```

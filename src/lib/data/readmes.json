@@ -1,37 +1,76 @@
 {
-	"syncedAt": "2026-12-22T18:31:24.989Z",
+	"syncedAt": "2026-12-25T21:20:33.493Z",
 	"projects": [
 		{
 			"slug": "runecall",
 			"name": "Runecall",
-			"description": "A fast, keyboard-first Windows & Linux launcher and everyday utility belt, built in Rust with Rune. Launch apps, switch windows, search clipboard history, run custom commands, and get instant answers for math, weather, and currency - all from one hotkey.",
+			"description": "A fast, keyboard-first Windows & Linux launcher and everyday utility belt, built in Rust with Rune. Launch apps, full plugin support, switch windows, search clipboard history, run custom commands, and get instant answers for math, weather, and currency - all from one hotkey.",
 			"url": "https://github.com/nerhZ/Runecall",
-			"homepage": null,
+			"homepage": "https://lymbery.dev/projects/runecall",
 			"language": "Rust",
-			"topics": [],
+			"topics": [
+				"launcher",
+				"linux",
+				"native",
+				"rune",
+				"rust",
+				"shortcuts",
+				"utility",
+				"windows"
+			],
 			"stars": 1,
-			"pushedAt": "2026-12-22T18:08:52Z",
+			"pushedAt": "2026-12-25T20:37:17Z",
 			"pinned": true,
 			"latestRelease": {
-				"tag": "v0.10.1",
-				"url": "https://github.com/nerhZ/Runecall/releases/tag/v0.10.1",
+				"tag": "v0.13.0",
+				"url": "https://github.com/nerhZ/Runecall/releases/tag/v0.13.0",
 				"beta": true
 			}
 		},
 		{
-			"slug": "pokeremote",
-			"name": "PokeRemote",
-			"description": "Svelte-based full-featured PokéDex w/ PokéAPI. Provides searching, details, team building and more! Accessible from https://nerhz.github.io/PokeRemote/",
-			"url": "https://github.com/nerhZ/PokeRemote",
-			"homepage": "https://nerhz.github.io/PokeRemote/",
-			"language": "Svelte",
-			"topics": [
-				"pokeapi",
-				"pokedex",
-				"pokemon"
-			],
+			"slug": "runecall-spotify",
+			"name": "Runecall-Spotify",
+			"description": "Spotify plugin for Runecall, allowing searching songs, albums, playlists, playback & more!",
+			"url": "https://github.com/nerhZ/Runecall-Spotify",
+			"homepage": null,
+			"language": "Rust",
+			"topics": [],
 			"stars": 0,
-			"pushedAt": "2026-12-22T17:37:36Z",
+			"pushedAt": "2026-12-25T20:28:36Z",
+			"pinned": true,
+			"latestRelease": {
+				"tag": "v0.1.0",
+				"url": "https://github.com/nerhZ/Runecall-Spotify/releases/tag/v0.1.0",
+				"beta": true
+			}
+		},
+		{
+			"slug": "runecall-steam",
+			"name": "Runecall-Steam",
+			"description": "Steam library & instant game launching plugin for Runecall",
+			"url": "https://github.com/nerhZ/Runecall-Steam",
+			"homepage": null,
+			"language": "Rust",
+			"topics": [],
+			"stars": 0,
+			"pushedAt": "2026-12-25T20:28:26Z",
+			"pinned": true,
+			"latestRelease": {
+				"tag": "v0.1.0",
+				"url": "https://github.com/nerhZ/Runecall-Steam/releases/tag/v0.1.0",
+				"beta": true
+			}
+		},
+		{
+			"slug": "runecall-plugins",
+			"name": "Runecall-Plugins",
+			"description": "All plugins available for the fast, native Rune launcher for Windows & Linux!",
+			"url": "https://github.com/nerhZ/Runecall-Plugins",
+			"homepage": null,
+			"language": null,
+			"topics": [],
+			"stars": 0,
+			"pushedAt": "2026-12-25T20:26:13Z",
 			"pinned": true,
 			"latestRelease": null
 		},
@@ -48,8 +87,25 @@
 				"personal-website"
 			],
 			"stars": 0,
-			"pushedAt": "2026-12-22T17:02:25Z",
+			"pushedAt": "2026-12-23T00:23:16Z",
 			"pinned": false,
+			"latestRelease": null
+		},
+		{
+			"slug": "pokeremote",
+			"name": "PokeRemote",
+			"description": "Svelte-based full-featured PokéDex w/ PokéAPI. Provides searching, details, team building and more! Accessible from https://nerhz.github.io/PokeRemote/",
+			"url": "https://github.com/nerhZ/PokeRemote",
+			"homepage": "https://nerhz.github.io/PokeRemote/",
+			"language": "Svelte",
+			"topics": [
+				"pokeapi",
+				"pokedex",
+				"pokemon"
+			],
+			"stars": 0,
+			"pushedAt": "2026-12-22T17:37:36Z",
+			"pinned": true,
 			"latestRelease": null
 		},
 		{
@@ -90,7 +146,7 @@
 			],
 			"stars": 0,
 			"pushedAt": "2026-06-23T12:56:52Z",
-			"pinned": true,
+			"pinned": false,
 			"latestRelease": null
 		}
 	]

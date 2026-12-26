@@ -47,3 +47,7 @@ export function readmeHref(name: string): string | null {
 	const slug = readmeSlugByName.get(name.toLowerCase());
 	return slug ? `/projects/${slug}` : null;
 }
+
+export function hasReadmeProject(name: string): boolean {
+	return readmeSlugByName.has(name.toLowerCase());
+}

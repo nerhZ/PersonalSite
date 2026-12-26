@@ -125,6 +125,45 @@ async function loadLatestRelease(name: string): Promise<LatestRelease | null | '
 	}
 }
 
+const repoRequests = new Map<string, Promise<Project | null>>();
+const repoCache = new Map<string, Project>();
+
+export async function fetchPublicProject(nameOrSlug: string): Promise<Project | null> {
+	const key = nameOrSlug.toLowerCase();
+	const cached = repoCache.get(key);
+	if (cached) return cached;
+
+	const pending = repoRequests.get(key);
+	if (pending) return pending;
+
+	const request = (async () => {
+		const response = await fetch(
+			`https://api.github.com/repos/${GITHUB_USERNAME}/${encodeURIComponent(nameOrSlug)}`,
+			{ headers: { Accept: 'application/vnd.github+json' } }
+		);
+		if (response.status === 404) return null;
+		if (!response.ok) {
+			throw new Error(`GitHub API returned ${response.status}`);
+		}
+		const data = (await response.json()) as GitHubRepo;
+		const project = normalizeGitHubRepo(data);
+		if (!project || project.name.toLowerCase() === GITHUB_USERNAME.toLowerCase()) return null;
+		return project;
+	})();
+
+	repoRequests.set(key, request);
+	try {
+		const project = await request;
+		if (project) {
+			repoCache.set(key, project);
+			repoCache.set(project.name.toLowerCase(), project);
+		}
+		return project;
+	} finally {
+		repoRequests.delete(key);
+	}
+}
+
 export function mergeProjects(initial: Project[], fetched: Project[]): Project[] {
 	if (fetched.length === 0) return initial;
 

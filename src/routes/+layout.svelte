@@ -5,7 +5,7 @@
 	import { tick } from 'svelte';
 	import { getPostBySlug } from '../lib/posts';
 	import { getDocProject } from '../lib/docs';
-	import { getReadmeProject } from '../lib/readmes';
+	import { getReadmeProject, type ReadmeProject } from '../lib/readmes';
 	import { site } from '../lib/site';
 	import type { LayoutProps } from './$types';
 
@@ -74,14 +74,21 @@
 	const blogPost = $derived(
 		pathname.startsWith('/blog/') ? getPostBySlug(pathname.slice('/blog/'.length)) : undefined
 	);
-	const readmeProject = $derived(
-		pathname.startsWith('/projects/')
-			? getReadmeProject(pathname.slice('/projects/'.length))
-			: undefined
-	);
+	const projectRoute = $derived(/^\/projects\/([^/]+)(\/docs)?$/.exec(pathname));
+	const isDocsRoute = $derived(Boolean(projectRoute?.[2]));
+	const routeSlug = $derived(projectRoute?.[1].toLowerCase());
+	const runtimeProject = $derived.by(() => {
+		const candidate = (page.data as { project?: ReadmeProject }).project;
+		if (!routeSlug || !candidate) return undefined;
+		return candidate.slug === routeSlug ? candidate : undefined;
+	});
+	const readmeProject = $derived.by(() => {
+		if (!routeSlug || isDocsRoute) return undefined;
+		return getReadmeProject(routeSlug) ?? runtimeProject;
+	});
 	const docProject = $derived.by(() => {
-		const match = /^\/projects\/([^/]+)\/docs$/.exec(pathname);
-		return match ? getDocProject(match[1]) : undefined;
+		if (!routeSlug || !isDocsRoute) return undefined;
+		return getDocProject(routeSlug) ?? runtimeProject;
 	});
 
 	const pageTitle = $derived.by(() => {

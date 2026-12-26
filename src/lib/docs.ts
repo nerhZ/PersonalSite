@@ -34,6 +34,10 @@ export function docsHref(name: string): string | null {
 	return docBySlug.has(slug) ? `/projects/${slug}/docs` : null;
 }
 
+export function hasDocsProject(name: string): boolean {
+	return docBySlug.has(projectSlug(name));
+}
+
 function normalizeComparableUrl(value: string): string | null {
 	try {
 		const url = new URL(value);
@@ -51,9 +55,10 @@ export function isDocsHomepage(
 	name: string
 ): boolean {
 	if (!homepage) return false;
-	const docsPath = docsHref(name);
-	if (!docsPath) return false;
-	const docsUrl = new URL(docsPath, 'https://lymbery.dev').href;
+	const docsUrl = new URL(
+		`/projects/${projectSlug(name)}/docs`,
+		'https://lymbery.dev'
+	).href;
 	const normalizedHomepage = normalizeComparableUrl(homepage);
 	return normalizedHomepage !== null && normalizedHomepage === normalizeComparableUrl(docsUrl);
 }

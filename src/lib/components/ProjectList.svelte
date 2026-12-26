@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { formatDateTime, formatMonthYear, formatRelativeTime } from '../format';
-	import { isCurrentProject, selectProjects, type Project } from '../projects';
+	import { isCurrentProject, projectSlug, selectProjects, type Project } from '../projects';
 	import { fetchLiveProjects } from '../projects-client';
-	import { docsHref } from '../docs';
-	import { readmeHref } from '../readmes';
+	import { hasDocsProject } from '../docs';
+	import { hasReadmeProject } from '../readmes';
+	import { probeRepoFiles, type RepoFiles } from '../repo-files';
 	import ProjectLanguage from './ProjectLanguage.svelte';
 	import ProjectLinks from './ProjectLinks.svelte';
 	import ProjectPinnedBadge from './ProjectPinnedBadge.svelte';
@@ -29,6 +30,8 @@
 	let query = $state('');
 	let selectedLanguage = $state('all');
 	let selectedTopic = $state<string | null>(null);
+	let availability = $state<Record<string, RepoFiles>>({});
+	const probedRepos = new Set<string>();
 
 	const fullProjects = $derived(selectProjects(liveProjects ?? staticProjects));
 	const baseProjects = $derived(selectProjects(liveProjects ?? staticProjects, limit));
@@ -87,6 +90,16 @@
 		}
 	});
 
+	function repoFilesFor(project: Project): RepoFiles {
+		const key = project.name.toLowerCase();
+		return (
+			availability[key] ?? {
+				readme: hasReadmeProject(project.name),
+				docs: hasDocsProject(project.name)
+			}
+		);
+	}
+
 	function updatedLabel(iso: string): string {
 		return mounted ? formatRelativeTime(iso, now) : formatMonthYear(iso);
 	}
@@ -117,6 +130,31 @@
 		now = Date.now();
 		refreshing = false;
 	}
+
+	$effect(() => {
+		const names = baseProjects.map((project) => project.name);
+		if (typeof window === 'undefined') return;
+
+		for (const name of names) {
+			const key = name.toLowerCase();
+			if (probedRepos.has(key)) continue;
+			probedRepos.add(key);
+			void probeRepoFiles(name)
+				.then((files) => {
+					const previous = availability[key];
+					if (
+						!previous ||
+						previous.readme !== files.readme ||
+						previous.docs !== files.docs
+					) {
+						availability[key] = files;
+					}
+				})
+				.catch(() => {
+					probedRepos.delete(key);
+				});
+		}
+	});
 
 	onMount(() => {
 		let cancelled = false;
@@ -208,14 +246,16 @@
 {:else}
 	<div class="project-list">
 		{#each filteredProjects as project (project.name)}
-			{@const docsUrl = docsHref(project.name)}
+			{@const slug = projectSlug(project.name)}
+			{@const files = repoFilesFor(project)}
+			{@const docsUrl = files.docs ? `/projects/${slug}/docs` : null}
 			{@const current = isCurrentProject(project)}
 			<article class="project-card">
 				<header class="project-card-header">
 					<div class="project-card-title">
 						<h3>
-							{#if readmeHref(project.name)}
-								<a href={readmeHref(project.name)}>{project.name}</a>
+							{#if files.readme}
+								<a href={`/projects/${slug}`}>{project.name}</a>
 							{:else}
 								<a href={project.url} target="_blank" rel="noopener noreferrer">{project.name}</a>
 							{/if}

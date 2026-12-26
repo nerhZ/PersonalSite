@@ -1,14 +1,11 @@
-import { error } from '@sveltejs/kit';
-import { getDocProject, getDocSlugs } from '../../../../lib/docs';
+import { getDocSlugs } from '../../../../lib/docs';
+import { loadDocProject } from '../../../../lib/project-routes';
 
 export function entries() {
 	return getDocSlugs().map((project) => ({ project }));
 }
 
-export function load({ params }: { params: { project: string } }) {
-	const project = getDocProject(params.project);
-	if (!project) {
-		error(404, 'Documentation not found');
-	}
+export async function load({ params }: { params: { project: string } }) {
+	const project = await loadDocProject(params.project);
 	return { project };
 }
