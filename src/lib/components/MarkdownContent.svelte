@@ -25,9 +25,10 @@
 		if (!proseEl) return;
 
 		for (const image of proseEl.querySelectorAll<HTMLImageElement>('img')) {
-			image.tabIndex = 0;
 			image.loading = 'lazy';
 			image.decoding = 'async';
+			if (image.closest('a')) continue;
+			image.tabIndex = 0;
 			image.setAttribute('role', 'button');
 			image.setAttribute(
 				'aria-label',

@@ -1498,6 +1498,10 @@ html.modal-open .page-header h1::after {
 	cursor: zoom-in;
 }
 
+.markdown-prose a[href] img {
+	cursor: pointer;
+}
+
 .markdown-prose img:focus-visible {
 	border-radius: 6px;
 	outline: 2px solid var(--term-green);
